@@ -204,7 +204,7 @@ module.exports = function createStore(dataDir, log) {
   function readState() {
     try {
       // Strip a BOM (some editors add one) so a hand-edited file still loads.
-      return clean(JSON.parse(fs.readFileSync(FILE, 'utf8').replace(/^\uFEFF/, '')));
+      return clean(JSON.parse(fs.readFileSync(FILE, { encoding: 'utf8' }).replace(/^\uFEFF/, '')));
     } catch (e) {
       if (e.code === 'ENOENT') { const s = seed(); writeAtomic(s); return s; }
       throw e;
