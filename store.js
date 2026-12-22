@@ -62,14 +62,16 @@ module.exports = function createStore(dataDir, log) {
       return { id: b.id, name: b.name, color: 0, collapsed: !!(found && found.collapsed) };
     });
     const names = new Set(out.map(s => s.name.toLowerCase()));
+    const outIds = new Set(out.map(s => s.id));
     let custom = 0;
     for (const s of raw) {
       const id = str(s.id, 30);
-      if (!/^c-[a-z0-9]{4,20}$/.test(id) || out.some(x => x.id === id)) continue;
+      if (!/^c-[a-z0-9]{4,20}$/.test(id) || outIds.has(id)) continue;
       const name = str(s.name, 40).replace(/\s+/g, ' ').trim();
       if (!name || names.has(name.toLowerCase())) continue;
       if (++custom > 30) break;
       names.add(name.toLowerCase());
+      outIds.add(id);
       out.push({ id, name, color: Number.isInteger(s.color) && s.color >= 0 && s.color < 24 ? s.color : 0, collapsed: !!s.collapsed });
     }
     return out;
@@ -108,9 +110,14 @@ module.exports = function createStore(dataDir, log) {
       tasks.push(task);
     }
     const people = [];
+    const peopleLower = new Set();
     for (const p of Array.isArray(input.people) ? input.people.slice(0, 200) : []) {
       const n = str(p, 120).trim();
-      if (n && !people.some(x => x.toLowerCase() === n.toLowerCase())) people.push(n);
+      const lower = n.toLowerCase();
+      if (n && !peopleLower.has(lower)) {
+        peopleLower.add(lower);
+        people.push(n);
+      }
     }
     const settings = { trail: !(input.settings && input.settings.trail === false) };
     return { version: 2, settings, sections, people, tasks };
@@ -138,7 +145,14 @@ module.exports = function createStore(dataDir, log) {
       .map(t => { const { private: _drop, ...rest } = t; if (!known.has(rest.section)) rest.section = 'todo'; return rest; });
     priv.forEach(({ t, i }) => tasks.splice(Math.min(i, tasks.length), 0, t));
     const people = [...stored.people];
-    for (const p of inc.people) if (!people.some(x => x.toLowerCase() === p.toLowerCase())) people.push(p);
+    const peopleLower = new Set(people.map(p => p.toLowerCase()));
+    for (const p of inc.people) {
+      const lower = p.toLowerCase();
+      if (!peopleLower.has(lower)) {
+        peopleLower.add(lower);
+        people.push(p);
+      }
+    }
     return { version: 2, settings: stored.settings, sections: stored.sections, people: people.slice(0, 200), tasks };
   }
 

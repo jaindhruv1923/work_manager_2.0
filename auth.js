@@ -74,7 +74,8 @@ module.exports = function createAuth(dataDir, log) {
     if (!/^[^\s@]{1,64}@[^\s@]{1,190}$/.test(email) || email.length > 254) return 'Please enter a valid email address.';
     if (typeof password !== 'string' || password.length < 10) return 'Use a password of at least 10 characters.';
     if (password.length > 200) return 'That password is too long (200 characters at most).';
-    if (password.toLowerCase().includes(email.split('@')[0]) && email.split('@')[0].length >= 4) return 'The password should not contain your email name.';
+    const emailPrefix = email.split('@')[0];
+    if (password.toLowerCase().includes(emailPrefix) && emailPrefix.length >= 4) return 'The password should not contain your email name.';
     return '';
   }
 
