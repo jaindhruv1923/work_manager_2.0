@@ -1,0 +1,14 @@
+# Private runtime data. These belong to whoever runs the board and must never be published.
+tasks.json
+tasks.json.tmp
+auth.json
+auth.json.tmp
+audit.jsonl
+setup-code.txt
+board.log
+backups/
+
+# Tooling
+node_modules/
+.env
+*.log

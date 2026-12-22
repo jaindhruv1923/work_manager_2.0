@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Task board</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232f66d8'/%3E%3Crect x='11' y='14' width='11' height='36' rx='3' fill='white' opacity='.55'/%3E%3Crect x='26.5' y='14' width='11' height='26' rx='3' fill='white' opacity='.75'/%3E%3Crect x='42' y='14' width='11' height='18' rx='3' fill='white'/%3E%3C/svg%3E">
+<style>
+:root{
+  color-scheme: light dark;
+  --bg:#f3f1ec; --surface:#fffefc; --ink:#1d2127; --muted:#666d77; --line:#e1ddd2;
+  --shadow:0 1px 2px rgba(40,30,10,.07),0 3px 10px rgba(40,30,10,.04);
+  --c-todo:#6b7480; --c-doing:#2f66d8; --c-wait:#c97b0e; --c-done:#2a9a64;
+  /* colours handed out automatically to sections you create */
+  --c-p0:#7a5ad8; --c-p1:#14897f; --c-p2:#cc4577; --c-p3:#1a86b8; --c-p4:#b0583a; --c-p5:#7d8c16;
+  /* people avatars */
+  --av0:#4f6bd8; --av1:#1f8a7e; --av2:#b8447a; --av3:#8a5bd0; --av4:#b8741a; --av5:#2f8f4f; --av6:#c0503a; --av7:#3c7fa8;
+  --danger:#c0392b;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#14171b; --surface:#1e2228; --ink:#e9ecef; --muted:#98a0aa; --line:#2c3139;
+    --shadow:0 1px 2px rgba(0,0,0,.5);
+    --c-todo:#8c95a3; --c-doing:#6b9bff; --c-wait:#f0a53a; --c-done:#4cc58a;
+    --c-p0:#a48cff; --c-p1:#3fc9bd; --c-p2:#ff7fa8; --c-p3:#52bfee; --c-p4:#f08a66; --c-p5:#b5cc4a;
+    --danger:#ff7a6b;
+  }
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+  display:flex; flex-direction:column; overflow:hidden;
+}
+button{font:inherit; color:inherit; cursor:pointer}
+:focus-visible{outline:2px solid var(--c-doing); outline-offset:2px}
+[hidden]{display:none!important}
+
+/* ---------- top bar ---------- */
+.top{display:flex; align-items:center; gap:22px; padding:18px 24px 14px}
+h1{margin:0; font:650 21px/1.15 "Segoe UI Variable Display","Segoe UI",sans-serif; letter-spacing:-.01em}
+.today{margin:3px 0 0; color:var(--muted); font-size:13px}
+.right{display:flex; align-items:center; gap:12px; margin-left:auto}
+.save{display:inline-flex; align-items:center; gap:6px; color:var(--muted); font-size:12px; white-space:nowrap}
+.save i{width:7px; height:7px; border-radius:50%; background:var(--c-done)}
+.save.saving i{background:var(--c-wait)}
+.save.err{color:var(--danger)} .save.err i{background:var(--danger)}
+.primary{border:0; border-radius:9px; padding:8px 14px; font-weight:600; background:var(--c-doing); color:#fff}
+.primary:hover{filter:brightness(1.08)}
+.primary kbd{font:inherit; font-size:11px; opacity:.75; margin-left:6px; border:1px solid rgba(255,255,255,.5); border-radius:4px; padding:0 4px}
+.btn{border:1px solid var(--line); background:var(--surface); border-radius:9px; padding:8px 14px; font-weight:560}
+.btn:hover{background:var(--bg)}
+.btn.danger{color:var(--danger); border-color:color-mix(in srgb,var(--danger) 40%,var(--line))}
+.btn:disabled{opacity:.4; cursor:default}
+
+/* ---------- board: sections side by side ---------- */
+.board{flex:1; min-height:0; display:flex; gap:14px; padding:4px 24px 20px; overflow-x:auto; overflow-y:hidden}
+.col{
+  --acc:var(--c-todo);
+  flex:1 1 300px; min-width:300px; display:flex; flex-direction:column; min-height:0; border-radius:16px;
+  background:color-mix(in srgb,var(--acc) 7%,var(--bg));
+  border:1px solid color-mix(in srgb,var(--acc) 16%,var(--line));
+  transition:box-shadow .12s, border-color .12s;
+}
+.col.over{border-color:var(--acc); box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)}
+.col.pop{animation:pop .45s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes pop{from{opacity:0; transform:translateY(10px) scale(.95)} to{opacity:1; transform:none}}
+.col-head{display:flex; align-items:center; gap:7px; padding:12px 10px 10px 8px}
+.chev{border:0; background:none; width:24px; height:24px; border-radius:7px; display:grid; place-items:center; color:var(--muted); padding:0; flex:none}
+.chev:hover{background:color-mix(in srgb,var(--ink) 9%,transparent); color:var(--ink)}
+.chev svg{width:14px; height:14px}
+.dot{width:10px; height:10px; border-radius:50%; background:var(--acc); flex:none}
+.ht{min-width:0; flex:1}
+.ht h2{margin:0; font-size:14.5px; font-weight:650; line-height:1.25; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.ht small{display:block; color:var(--muted); font-size:12px; line-height:1.3; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.count{min-width:24px; text-align:center; padding:1px 8px; border-radius:999px; font-size:12px; font-weight:650;
+  background:color-mix(in srgb,var(--acc) 16%,var(--surface)); color:color-mix(in srgb,var(--acc) 70%,var(--ink))}
+.tool{border:0; background:none; width:26px; height:26px; border-radius:7px; display:grid; place-items:center; color:var(--muted); padding:0}
+.tool:hover{background:color-mix(in srgb,var(--ink) 9%,transparent); color:var(--ink)}
+.tool.del:hover{color:var(--danger)}
+.tool svg{width:14px; height:14px}
+.col-head .tool{opacity:0; transition:opacity .12s}
+.col:hover .col-head .tool, .col-head .tool:focus-visible{opacity:1}
+
+.col.collapsed{flex:0 0 56px; min-width:56px}
+.strip{display:flex; flex-direction:column; align-items:center; gap:12px; width:100%; height:100%; padding:14px 0; border:0; background:none; border-radius:16px}
+.strip:hover{background:color-mix(in srgb,var(--acc) 9%,transparent)}
+.vtitle{writing-mode:vertical-rl; font-weight:650; font-size:13.5px}
+.strip .chev{pointer-events:none}
+.ghost-col{
+  flex:0 0 56px; display:flex; flex-direction:column; align-items:center; gap:12px; padding:14px 0;
+  border:1.5px dashed color-mix(in srgb,var(--ink) 25%,transparent); border-radius:16px; background:none; color:var(--muted); font-weight:600;
+}
+.ghost-col:hover{border-color:var(--c-doing); color:var(--c-doing); background:color-mix(in srgb,var(--c-doing) 6%,transparent)}
+.ghost-col .plus{font-size:22px; line-height:1; font-weight:500}
+.ghost-col .vtitle{font-size:13px; font-weight:600}
+
+/* ---------- the table inside each section ---------- */
+.sheet{
+  margin:0 10px 10px; background:var(--surface); border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow);
+  display:flex; flex-direction:column; min-height:0; overflow:hidden;
+}
+.thead,.row,.add{display:grid; grid-template-columns:minmax(0,1fr) 124px}
+.thead{font-size:11px; font-weight:650; letter-spacing:.07em; text-transform:uppercase; color:var(--muted);
+  background:color-mix(in srgb,var(--acc) 9%,var(--surface)); border-bottom:1px solid var(--line)}
+.thead>div{padding:7px 10px}
+.thead>div+div,.row>.person,.add input+input{border-left:1px solid var(--line)}
+.tbody{overflow-y:auto; min-height:0; display:flex; flex-direction:column}
+.row{position:relative; flex:none; border-bottom:1px solid var(--line); cursor:grab; transition:background .1s, opacity .15s}
+.row:hover{background:color-mix(in srgb,var(--acc) 6%,var(--surface))}
+.row.dragging{opacity:.35}
+.row.flash{animation:flash 1.2s ease-out}
+@keyframes flash{from{background:color-mix(in srgb,var(--acc) 30%,var(--surface))} to{background:transparent}}
+.real{display:flex; flex-direction:column}
+/* a line, then the day, then that day's tasks */
+.dayrow{
+  display:flex; align-items:baseline; gap:8px; flex:none; padding:7px 10px 6px;
+  border-top:2px solid color-mix(in srgb,var(--acc) 35%,var(--line)); border-bottom:1px solid var(--line);
+  background:color-mix(in srgb,var(--acc) 6%,var(--surface));
+}
+.real>.dayrow:first-child{border-top:0}
+.dayrow .dl{font-size:11px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:color-mix(in srgb,var(--acc) 62%,var(--ink))}
+.dayrow .dd{font-size:11.5px; color:var(--muted)}
+.row.drop-before::before,.real.drop-end::after{content:""; display:block; height:3px; background:var(--acc); pointer-events:none}
+.row.drop-before::before{position:absolute; left:0; right:0; top:-2px; z-index:2}
+.real.drop-end::after{flex:none}
+
+/* faded copies: where a task was before it moved on */
+.trail-bar{display:flex; align-items:center; border-top:1px dashed var(--line); border-bottom:1px solid var(--line); background:color-mix(in srgb,var(--acc) 5%,var(--surface))}
+.trail-head{
+  display:flex; align-items:center; gap:6px; flex:1; min-width:0; padding:5px 10px; border:0; background:none;
+  color:var(--muted); font-size:11px; font-weight:650; letter-spacing:.06em; text-transform:uppercase; text-align:left;
+}
+.trail-head:hover{color:var(--ink)}
+.trail-head svg{width:12px; height:12px}
+.trail-clear{border:0; background:none; padding:5px 10px; color:var(--muted); font-size:11.5px; font-weight:600; text-decoration:underline; text-underline-offset:3px}
+.trail-clear:hover{color:var(--danger)}
+.ghostx{position:absolute; top:5px; right:5px; width:22px; height:22px; border-radius:7px; background:var(--surface); border:1px solid var(--line); opacity:.75}
+.ghostx:hover{opacity:1; color:var(--danger)}
+.row.ghost .cell.person{padding-right:30px}
+.row.ghost{cursor:pointer; opacity:.58; transition:opacity .12s, background .1s; background:color-mix(in srgb,var(--acc) 3%,transparent)}
+.row.ghost .chip{white-space:normal; max-width:100%; line-height:1.3; padding-top:2px; padding-bottom:2px}
+.row.ghost:hover,.row.ghost:focus-visible{opacity:.9}
+.row.ghost .ttitle{font-weight:500; color:var(--muted)}
+.gring{flex:none; width:24px; height:24px; border-radius:50%; border:2px dotted color-mix(in srgb,var(--acc) 60%,transparent)}
+.gto{font-size:12.5px; font-weight:560; color:var(--muted); overflow-wrap:anywhere}
+.row.ghost .psub{margin-left:0}
+.btn[aria-pressed=true]{border-color:color-mix(in srgb,var(--c-doing) 55%,var(--line)); color:color-mix(in srgb,var(--c-doing) 72%,var(--ink))}
+.hist{margin-top:5px; max-height:104px; overflow:auto; padding:8px 10px; border:1px solid var(--line); border-radius:9px; background:var(--bg); font-size:12.5px; font-weight:400; color:var(--muted)}
+.hist div+div{margin-top:3px}
+.cell{padding:9px 10px; min-width:0}
+.cell.task{display:flex; gap:9px; align-items:flex-start}
+.tmain{flex:1; min-width:0}
+.ttitle{font-weight:600; font-size:13.5px; line-height:1.35; overflow-wrap:anywhere}
+.row.s-done .ttitle{color:var(--muted); text-decoration:line-through; text-decoration-color:color-mix(in srgb,var(--muted) 50%,transparent)}
+.tnote{margin-top:2px; color:var(--muted); font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.tmeta{display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin-top:5px}
+.chip{
+  --tone:var(--muted); display:inline-flex; align-items:center; border-radius:999px; padding:1px 8px; font-size:11.5px; font-weight:580; white-space:nowrap;
+  background:color-mix(in srgb,var(--tone) 13%,var(--surface)); color:color-mix(in srgb,var(--tone) 62%,var(--ink));
+}
+.tone-bad{--tone:var(--danger)} .tone-warn{--tone:var(--c-wait)} .tone-blue{--tone:var(--c-doing)} .tone-ok{--tone:var(--c-done)}
+.linkbtn{border:0; background:none; padding:0; font-size:12px; font-weight:650; color:var(--c-doing); text-decoration:underline; text-underline-offset:3px}
+.linkbtn:hover{filter:brightness(1.2)}
+
+.pwrap{display:flex; flex-direction:column; gap:2px; align-items:flex-start}
+.pbtn{display:flex; align-items:center; gap:6px; max-width:100%; border:0; background:none; padding:0; text-align:left; font-size:12.5px; font-weight:560; line-height:1.3}
+.pbtn:hover .pname{text-decoration:underline; text-underline-offset:3px}
+.av{flex:none; width:20px; height:20px; border-radius:50%; background:var(--av,var(--c-todo)); color:#fff; font-size:10px; font-weight:700; display:grid; place-items:center}
+.av.plain{background:color-mix(in srgb,var(--ink) 14%,var(--surface)); color:var(--muted)}
+.av.plain svg{width:11px; height:11px}
+.pname{min-width:0; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere}
+.psub{margin-left:26px; font-size:11.5px; color:var(--muted)}
+.psub.ok{color:color-mix(in srgb,var(--c-done) 70%,var(--ink))} .psub.blue{color:color-mix(in srgb,var(--c-doing) 70%,var(--ink))}
+.pbtn.add{padding:1px 9px; border:1.5px dashed color-mix(in srgb,var(--muted) 55%,transparent); border-radius:999px; color:var(--muted); font-size:12px}
+.pbtn.add.need{border-color:color-mix(in srgb,var(--c-wait) 70%,transparent); color:color-mix(in srgb,var(--c-wait) 65%,var(--ink))}
+.pbtn.add.soft{opacity:0; transition:opacity .12s}
+.row:hover .pbtn.add.soft,.pbtn.add.soft:focus-visible{opacity:1}
+
+.vh{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); border:0; padding:0}   /* lets Enter submit a two-box form */
+.add{position:relative}
+.empty-row{padding:16px 10px; text-align:center; color:var(--muted); font-size:12.5px}
+.add input{border:0; background:transparent; padding:10px; font:inherit; font-size:13px; color:inherit; min-width:0; width:100%}
+.add input::placeholder{color:var(--muted)}
+.add input:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}
+.add input:focus{outline:none; background:color-mix(in srgb,var(--acc) 10%,var(--surface))}
+
+/* the round button on the left of every task */
+.ring{
+  --deg:0deg; --nacc:var(--c-doing);
+  position:relative; flex:none; width:24px; height:24px; margin-top:0; padding:0; border-radius:50%;
+  border:2px solid var(--acc); background:transparent; transition:border-color .12s, transform .12s;
+}
+.ring::before{content:""; position:absolute; inset:2px; border-radius:50%; background:conic-gradient(var(--acc) var(--deg), transparent 0); transition:background .12s}
+.ring svg{position:absolute; inset:0; margin:auto; width:12px; height:12px; color:#fff; opacity:0; display:none}
+.ring:hover{border-color:var(--nacc); transform:scale(1.08)}
+.ring:hover::before{background:var(--nacc)}
+.ring:hover .i-go{display:block; opacity:1}
+.row.s-done .ring{background:var(--acc)} .row.s-done .ring::before{background:var(--acc)}
+.row.s-done .ring .i-ok{display:block; opacity:1}
+.row.s-done .ring:hover{background:var(--nacc)}
+.row.s-done .ring:hover .i-ok{display:none}
+.row.s-done .ring:hover .i-back{display:block; opacity:1}
+
+.rowmenu{
+  position:absolute; top:5px; right:5px; width:24px; height:24px; border-radius:8px; z-index:1;
+  background:var(--surface); border:1px solid var(--line); box-shadow:var(--shadow); opacity:0; transition:opacity .12s;
+}
+.row:hover .rowmenu,.row:focus-within .rowmenu,.rowmenu[aria-expanded=true]{opacity:1}
+.menu{
+  position:fixed; z-index:60; min-width:156px; padding:4px; display:flex; flex-direction:column;
+  background:var(--surface); border:1px solid var(--line); border-radius:11px; box-shadow:0 14px 36px rgba(0,0,0,.28);
+}
+.menu button{display:flex; align-items:center; gap:9px; border:0; background:none; padding:7px 10px; border-radius:7px; text-align:left; font-size:13px; font-weight:560}
+.menu button:hover,.menu button:focus-visible{background:color-mix(in srgb,var(--ink) 9%,transparent); outline:none}
+.menu button svg{width:14px; height:14px; color:var(--muted)}
+.menu .danger{color:var(--danger)} .menu .danger svg{color:var(--danger)}
+
+/* ---------- dialogs ---------- */
+dialog{
+  border:1px solid var(--line); border-radius:18px; background:var(--surface); color:var(--ink);
+  padding:22px 22px 18px; width:min(460px,92vw); box-shadow:0 24px 70px rgba(0,0,0,.35);
+}
+dialog::backdrop{background:rgba(12,14,18,.5); backdrop-filter:blur(2px)}
+dialog h2{margin:0 0 4px; font-size:17px}
+.muted{color:var(--muted)}
+dialog label{display:block; margin-top:12px; font-size:12.5px; font-weight:600; color:var(--muted)}
+dialog input,dialog textarea,dialog select{
+  display:block; width:100%; margin-top:5px; padding:8px 10px; font:inherit; font-weight:400; color:var(--ink);
+  background:var(--bg); border:1px solid var(--line); border-radius:9px;
+}
+dialog textarea{resize:vertical}
+.row2{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+.dlg-actions{display:flex; align-items:center; gap:8px; margin-top:18px; flex-wrap:wrap}
+.dlg-actions .sp{flex:1}
+.err{min-height:18px; margin-top:6px; font-size:12.5px; color:var(--danger); font-weight:600}
+.who-chips{display:flex; flex-wrap:wrap; gap:8px; margin:14px 0}
+.who-chips button{border:1.5px solid var(--line); background:var(--surface); border-radius:999px; padding:6px 14px; font-weight:600; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.who-chips button:hover,.who-chips button.sel{border-color:var(--c-wait); background:color-mix(in srgb,var(--c-wait) 14%,var(--surface))}
+#whoForm{display:flex; gap:8px} #whoForm input{margin:0}
+.who-links{display:flex; gap:16px; margin-top:14px}
+.who-links .linkbtn{font-size:13px}
+.sec-move{display:flex; align-items:center; gap:8px; margin-top:14px}
+.sec-move span{font-size:12.5px; font-weight:600; color:var(--muted); margin-right:4px}
+
+/* ---------- toast ---------- */
+#toast{
+  position:fixed; left:50%; bottom:22px; transform:translate(-50%,20px); opacity:0; pointer-events:none;
+  background:var(--ink); color:var(--bg); padding:10px 16px; border-radius:11px; font-size:13px; display:flex; gap:14px; align-items:center;
+  transition:opacity .2s, transform .2s; z-index:50; max-width:90vw;
+}
+#toast.show{opacity:1; transform:translate(-50%,0); pointer-events:auto}
+#toast button{border:0; background:none; color:inherit; font-weight:700; text-decoration:underline; padding:0}
+#banner{display:none; margin:0 24px 8px; padding:10px 14px; border-radius:10px; background:color-mix(in srgb,var(--danger) 14%,var(--surface)); color:var(--danger); font-weight:600}
+
+/* ---------- sign-in / approval screens (nothing of the board is shown until you are approved) ---------- */
+body.locked .top, body.locked #banner, body.locked #roleNote, body.locked .board{display:none}
+#auth{flex:1; display:grid; place-items:center; padding:24px; overflow:auto}
+#auth[hidden]{display:none}
+.auth-card{width:min(440px,100%); background:var(--surface); border:1px solid var(--line); border-radius:22px; padding:30px 30px 24px; box-shadow:0 20px 60px rgba(0,0,0,.12)}
+.auth-logo{width:44px; height:44px; border-radius:12px; background:var(--c-doing); display:grid; place-items:center; margin-bottom:14px}
+.auth-logo svg{width:24px; height:24px}
+.auth-card h1{margin:0 0 4px; font-size:21px}
+.auth-card p{margin:0; color:var(--muted)}
+.auth-card label{display:block; margin-top:14px; font-size:12.5px; font-weight:600; color:var(--muted)}
+.auth-card input{display:block; width:100%; margin-top:5px; padding:10px 12px; font:inherit; font-weight:400; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:10px}
+.auth-card input:focus{outline:2px solid var(--c-doing); outline-offset:1px}
+.auth-card .primary{width:100%; margin-top:18px; padding:11px 14px}
+.auth-err{min-height:20px; margin-top:10px; color:var(--danger); font-size:13px; font-weight:600}
+.auth-switch{margin-top:14px; text-align:center; font-size:13px; color:var(--muted)}
+.auth-switch button{border:0; background:none; padding:0; font-weight:650; color:var(--c-doing); text-decoration:underline; text-underline-offset:3px}
+.auth-wait{margin:22px 0 4px; padding:14px 16px; border-radius:14px; background:color-mix(in srgb,var(--c-wait) 11%,var(--surface)); border:1px solid color-mix(in srgb,var(--c-wait) 30%,var(--line))}
+.auth-wait b{display:block; margin-bottom:2px}
+.auth-dots i{display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--c-wait); margin-right:5px; animation:blink 1.2s infinite ease-in-out}
+.auth-dots i:nth-child(2){animation-delay:.2s} .auth-dots i:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.25} 40%{opacity:1}}
+.auth-or{display:flex; align-items:center; gap:12px; margin:18px 0 14px; color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.08em}
+.auth-or::before,.auth-or::after{content:""; flex:1; height:1px; background:var(--line)}
+.auth-visit{width:100%; padding:11px 14px; font-weight:600}
+.auth-hint{margin-top:8px; text-align:center; font-size:12.5px; color:var(--muted)}
+#roleNote .linkbtn{margin:0; font-size:12.5px}
+
+/* ---------- who am I / roles ---------- */
+.userbtn{display:inline-flex; align-items:center; gap:8px; border:1px solid var(--line); background:var(--surface); border-radius:999px; padding:3px 12px 3px 4px; font-weight:560; max-width:230px}
+.userbtn:hover{background:var(--bg)}
+.userbtn .av{width:26px; height:26px; font-size:11px}
+.userbtn .un{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.userbtn small{color:var(--muted); font-weight:500; text-transform:capitalize}
+.btn .badge{display:inline-grid; place-items:center; min-width:18px; height:18px; padding:0 5px; margin-left:7px; border-radius:9px; background:var(--c-wait); color:#fff; font-size:11px; font-weight:700}
+#roleNote{margin:0 24px 8px; padding:7px 14px; border-radius:10px; font-size:12.5px; font-weight:560; color:var(--muted); background:color-mix(in srgb,var(--c-doing) 8%,var(--surface)); border:1px solid color-mix(in srgb,var(--c-doing) 20%,var(--line))}
+#roleNote[hidden]{display:none}
+body.ro .add, body.ro .rowmenu, body.ro #newBtn, body.ro #secBtn, body.ro .ghost-col, body.ro .col-head .tool,
+body.ro [data-act=feedback], body.ro .ghostx, body.ro .trail-clear, body.ro .pbtn.add{display:none!important}
+body.ro .ring, body.ro .pbtn{pointer-events:none}
+body.ro .row{cursor:default}
+body.nostruct #secBtn, body.nostruct .ghost-col, body.nostruct .col-head .tool{display:none!important}
+.check{display:flex!important; align-items:flex-start; gap:9px; font-weight:560!important; color:var(--ink)!important}
+.check[hidden]{display:none!important}
+.check input{display:inline-block!important; width:auto!important; margin:3px 0 0!important}
+.check small{display:block; color:var(--muted); font-weight:400}
+.chip.lock{--tone:var(--c-doing)}
+.menu-who{padding:8px 10px 9px; margin-bottom:3px; border-bottom:1px solid var(--line); max-width:260px}
+.menu-who b{display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.menu-who small{display:block; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+
+/* ---------- admin panel ---------- */
+#adminDlg{width:min(660px,94vw); max-height:88vh; overflow:auto}
+#adminDlg h3{margin:20px 0 4px; font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
+.adm-head{display:flex; align-items:center; justify-content:space-between}
+.adm-note{margin:4px 0 0; font-size:13px}
+.adm-item{display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 12px; margin-top:8px; border:1px solid var(--line); border-radius:12px; background:var(--bg)}
+.adm-item.pending{border-color:color-mix(in srgb,var(--c-wait) 45%,var(--line)); background:color-mix(in srgb,var(--c-wait) 8%,var(--surface))}
+.adm-who{flex:1; min-width:150px}
+.adm-who b{display:block; overflow-wrap:anywhere}
+.adm-who small{color:var(--muted); display:block; overflow-wrap:anywhere}
+.adm-item .av{width:30px; height:30px; font-size:12px}
+.btn.sm{padding:5px 10px; font-size:12.5px; border-radius:8px}
+.adm-item select{width:auto; margin:0; padding:5px 8px; font-size:12.5px}
+.adm-empty{margin-top:8px; color:var(--muted); font-size:13px}
+.adm-log{margin-top:6px; max-height:170px; overflow:auto; border:1px solid var(--line); border-radius:10px; padding:4px 10px; background:var(--bg)}
+.adm-log div{font-size:12.5px; color:var(--muted); padding:4px 0; border-bottom:1px dashed var(--line); overflow-wrap:anywhere}
+.adm-log div:last-child{border-bottom:0}
+.adm-log b{color:var(--ink); font-weight:600}
+.pill{display:inline-block; padding:0 8px; border-radius:999px; font-size:11.5px; font-weight:650; background:color-mix(in srgb,var(--muted) 15%,var(--surface)); color:var(--muted); text-transform:capitalize}
+.pill.blocked{background:color-mix(in srgb,var(--danger) 14%,var(--surface)); color:var(--danger)}
+@media (prefers-reduced-motion: reduce){*{animation:none!important; transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Task board</h1>
+    <p class="today" id="today"></p>
+  </div>
+  <div class="right">
+    <span class="save" id="save"><i></i><span>Loading…</span></span>
+    <button class="btn" id="accessBtn" hidden title="See who has access and approve requests">Access<span class="badge" id="accessBadge" hidden>0</span></button>
+    <button class="btn" id="trailBtn" aria-pressed="true" title="Show a faded copy of each task in the sections it passed through">Trail: on</button>
+    <button class="btn" id="secBtn">+ Section</button>
+    <button class="primary" id="newBtn">+ New task <kbd>N</kbd></button>
+    <button class="userbtn" id="userBtn" aria-haspopup="menu" aria-expanded="false" title="Your account"><span class="av" id="userAv">?</span><span class="un"><span id="userName"></span> <small id="userRole"></small></span></button>
+  </div>
+</header>
+<div id="banner" role="alert"></div>
+<div id="roleNote" hidden></div>
+<div id="auth" hidden></div>
+<main class="board" id="board" aria-label="Task board"></main>
+<datalist id="peopleList"></datalist>
+
+<dialog id="whoDlg">
+  <h2 id="whoHead">Whose feedback are you waiting for?</h2>
+  <div class="muted" id="whoTask"></div>
+  <div class="who-chips" id="whoChips"></div>
+  <form id="whoForm">
+    <input id="whoInput" placeholder="Someone else…" maxlength="120" autocomplete="off">
+    <button class="primary">Add</button>
+  </form>
+  <div class="who-links">
+    <button type="button" class="linkbtn" id="whoSkip">Skip for now</button>
+    <button type="button" class="linkbtn" id="whoClear" hidden>Clear person</button>
+  </div>
+</dialog>
+
+<dialog id="editDlg">
+  <form id="editForm">
+    <h2>Edit task</h2>
+    <label>Task<input name="title" required maxlength="200" autocomplete="off"></label>
+    <label>Notes<textarea name="note" rows="3" maxlength="2000"></textarea></label>
+    <div class="row2">
+      <label>Due date<input type="date" name="due"></label>
+      <label>Section<select name="section"></select></label>
+    </div>
+    <label>Person (who you are talking to about this)<input name="person" list="peopleList" maxlength="120" placeholder="e.g. Priya (team lead)" autocomplete="off"></label>
+    <label class="check" id="privRow"><input type="checkbox" name="private"><span>Private: only I can see this task<small>It is hidden from viewers and editors, and from everyone except you.</small></span></label>
+    <label>History<div class="hist" id="editHist"></div></label>
+    <div class="dlg-actions">
+      <button type="button" class="btn danger" id="editDel">Delete</button>
+      <span class="sp"></span>
+      <button type="button" class="btn" id="editCancel">Cancel</button>
+      <button class="primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="secDlg">
+  <form id="secForm">
+    <h2 id="secTitle">New section</h2>
+    <div class="muted" id="secHint">Type a name. It gets its own colour and the same neat Task / Person table as the others.</div>
+    <label>Section name<input name="name" required maxlength="40" autocomplete="off" placeholder="e.g. Meetings, Reports to send, Ideas"></label>
+    <div class="err" id="secErr" role="alert"></div>
+    <div class="sec-move" id="secMove" hidden>
+      <span>Position</span>
+      <button type="button" class="btn" id="secLeft">← Move left</button>
+      <button type="button" class="btn" id="secRight">Move right →</button>
+    </div>
+    <div class="dlg-actions">
+      <button type="button" class="btn danger" id="secDel" hidden>Delete section</button>
+      <span class="sp"></span>
+      <button type="button" class="btn" id="secCancel">Cancel</button>
+      <button class="primary" id="secSubmit">Create section</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="adminDlg">
+  <div class="adm-head"><h2>Who can see my board</h2><button type="button" class="tool" id="adminClose" aria-label="Close">×</button></div>
+  <p class="muted adm-note">Only approve people you recognise. Names and emails are typed by whoever asks, so they are not verified. Viewers can look but not change anything. Editors can change the tasks they can see, never your private ones.</p>
+  <div class="err" id="admMsg" role="alert"></div>
+  <h3>Waiting for your approval</h3>
+  <div id="admPending"></div>
+  <h3>People with access</h3>
+  <div id="admPeople"></div>
+  <h3>Recent activity</h3>
+  <div class="adm-log" id="admLog"></div>
+</dialog>
+
+<dialog id="pwDlg">
+  <form id="pwForm">
+    <h2>Change password</h2>
+    <div class="muted">You will stay signed in here; other devices are signed out.</div>
+    <label>Current password<input type="password" name="current" autocomplete="current-password" required></label>
+    <label>New password (at least 10 characters)<input type="password" name="next" autocomplete="new-password" minlength="10" required></label>
+    <div class="err" id="pwErr" role="alert"></div>
+    <div class="dlg-actions"><span class="sp"></span><button type="button" class="btn" id="pwCancel">Cancel</button><button class="primary">Change password</button></div>
+  </form>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>
