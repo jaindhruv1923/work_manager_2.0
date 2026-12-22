@@ -476,22 +476,30 @@ whoDlg.addEventListener('close', () => { whoId = null; });
 /* ---------- edit-task dialog ---------- */
 const editDlg = $('#editDlg'), editForm = $('#editForm');
 function openEdit(id) {
-  const t = byId(id); if (!t) return;
+  const task = byId(id);
+  if (!task) return;
   editId = id;
   editForm.section.innerHTML = state.sections.map(s => `<option value="${esc(s.id)}">${esc(titleOf(s))}</option>`).join('');
-  editForm.title.value = t.title; editForm.note.value = t.note; editForm.due.value = t.due;
-  editForm.section.value = t.section; editForm.person.value = t.person;
-  // Viewers get a read-only look (full notes and history); only the owner sees the Private switch.
-  const ro = !canEdit();
-  editForm.querySelectorAll('input,textarea,select').forEach(el => { el.disabled = ro; });
-  $('#privRow').hidden = !isOwner(); editForm.private.checked = !!t.private;
-  $('#editDel').hidden = ro; editForm.querySelector('.dlg-actions .primary').hidden = ro;
-  $('#editCancel').textContent = ro ? 'Close' : 'Cancel';
-  editForm.querySelector('h2').textContent = ro ? 'Task' : 'Edit task';
-  const nm = id => { const s = secById(id); return s ? titleOf(s) : 'a deleted section'; };
-  const lines = [...(t.trail || [])].reverse().map(e => `<div>${esc(shortDate(e.at))} · ${esc(nm(e.sec))} → ${esc(nm(e.to))}</div>`);
-  lines.push(`<div>${esc(shortDate(t.createdAt))} · Added</div>`);
-  $('#editHist').innerHTML = lines.join('');
+  editForm.title.value = task.title;
+  editForm.note.value = task.note;
+  editForm.due.value = task.due;
+  editForm.section.value = task.section;
+  editForm.person.value = task.person;
+  const isReadOnly = !canEdit();
+  editForm.querySelectorAll('input,textarea,select').forEach(el => { el.disabled = isReadOnly; });
+  $('#privRow').hidden = !isOwner();
+  editForm.private.checked = !!task.private;
+  $('#editDel').hidden = isReadOnly;
+  editForm.querySelector('.dlg-actions .primary').hidden = isReadOnly;
+  $('#editCancel').textContent = isReadOnly ? 'Close' : 'Cancel';
+  editForm.querySelector('h2').textContent = isReadOnly ? 'Task' : 'Edit task';
+  const getSectionName = sectionId => {
+    const section = secById(sectionId);
+    return section ? titleOf(section) : 'a deleted section';
+  };
+  const historyLines = [...(task.trail || [])].reverse().map(e => `<div>${esc(shortDate(e.at))} · ${esc(getSectionName(e.sec))} → ${esc(getSectionName(e.to))}</div>`);
+  historyLines.push(`<div>${esc(shortDate(task.createdAt))} · Added</div>`);
+  $('#editHist').innerHTML = historyLines.join('');
   editDlg.showModal();
 }
 editForm.addEventListener('submit', e => {
