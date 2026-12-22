@@ -27,7 +27,7 @@ module.exports = function createAuth(dataDir, log) {
     }
   }
   let db = load();
-  const mtime = () => { try { return fs.statSync(FILE).mtimeMs; } catch (_) { return 0; } };
+  const mtime = () => { try { return fs.statSync(FILE).mtimeMs; } catch (err) { return 0; } };
   let seenMtime = mtime();
   function save() {
     fs.mkdirSync(dataDir, { recursive: true });
@@ -62,8 +62,8 @@ module.exports = function createAuth(dataDir, log) {
   function readAudit(n = 100) {
     try {
       const lines = fs.readFileSync(AUDIT, 'utf8').split('\n').filter(Boolean).slice(-Math.min(n, 300));
-      return lines.map(l => { try { return JSON.parse(l); } catch (_) { return null; } }).filter(Boolean).reverse();
-    } catch (_) { return []; }
+      return lines.map(l => { try { return JSON.parse(l); } catch (err) { return null; } }).filter(Boolean).reverse();
+    } catch (err) { return []; }
   }
 
   /* ---------- checks ---------- */
@@ -184,14 +184,14 @@ module.exports = function createAuth(dataDir, log) {
 
   // While nobody owns the board yet, a one-time setup code is kept in setup-code.txt (needed unless you are on this very PC).
   function ensureSetupCode() {
-    if (hasOwner()) { try { fs.unlinkSync(CODE_FILE); } catch (_) { /* none */ } return; }
+    if (hasOwner()) { try { fs.unlinkSync(CODE_FILE); } catch (err) { /* none */ } return; }
     if (!fs.existsSync(CODE_FILE)) fs.writeFileSync(CODE_FILE, crypto.randomBytes(9).toString('base64url') + '\n', { mode: 0o600 });
   }
   function codeMatches(code) {
     try {
       const want = sha(fs.readFileSync(CODE_FILE, 'utf8').trim()), got = sha(String(code || '').trim());
       return crypto.timingSafeEqual(Buffer.from(want), Buffer.from(got));
-    } catch (_) { return false; }
+    } catch (err) { return false; }
   }
   ensureSetupCode();
 
