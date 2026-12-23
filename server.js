@@ -19,6 +19,9 @@ const HOSTS = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`,
 const SERVER_APP = Number(process.env.BOARD_APP) || 7;   // (BOARD_APP is only for testing)
 const LOG = path.join(DATA_DIR, 'board.log');
 
+/**
+ * @param {string} msg
+ */
 function log(msg) {
   try { fs.appendFileSync(LOG, `${new Date().toISOString()}  ${msg}\n`); } catch (_) { /* ignore */ }
 }
@@ -29,6 +32,13 @@ try { auth = createAuth(DATA_DIR, log); } catch (e) { log('FATAL: ' + e.message)
 
 /* ---------- small helpers ---------- */
 const CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+/**
+ * @param {http.ServerResponse} res
+ * @param {number} code
+ * @param {any} body
+ * @param {string} [type]
+ * @param {Object} [extra]
+ */
 function send(res, code, body, type = 'application/json; charset=utf-8', extra) {
   res.writeHead(code, {
     'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
@@ -36,26 +46,43 @@ function send(res, code, body, type = 'application/json; charset=utf-8', extra) 
   });
   res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
 }
+/**
+ * @param {http.IncomingMessage} req
+ * @param {string} name
+ * @returns {string}
+ */
 function cookie(req, name) {
   const h = req.headers.cookie; if (!h) return '';
   for (const part of h.split(';')) { const i = part.indexOf('='); if (i > 0 && part.slice(0, i).trim() === name) return part.slice(i + 1).trim(); }
   return '';
 }
+/** @param {http.IncomingMessage} req */
 const isSecure = req => !!req.socket.encrypted || (TRUST_PROXY && req.headers['x-forwarded-proto'] === 'https');
 const sessionCookie = (req, token) => `board_sid=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${auth.cookieMaxAge}${isSecure(req) ? '; Secure' : ''}`;
 const clearCookie = req => `board_sid=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${isSecure(req) ? '; Secure' : ''}`;
+/** @param {http.IncomingMessage} req */
 function clientIp(req) {
   if (TRUST_PROXY) { const x = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim(); if (x) return x.slice(0, 64); }
   return String(req.socket.remoteAddress || '').replace('::ffff:', '').slice(0, 64);
 }
 // "On this very PC": a direct loopback connection to 127.0.0.1/localhost with no proxy headers.
 // A tunnel or proxy in front of the server will not look like this, so a stranger can never claim the board that way.
+/**
+ * @param {http.IncomingMessage} req
+ * @param {string} host
+ * @returns {boolean}
+ */
 function isLocalDirect(req, host) {
   const a = String(req.socket.remoteAddress || '');
   if (!(a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1')) return false;
   if (host !== `127.0.0.1:${PORT}` && host !== `localhost:${PORT}`) return false;
   return !['x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto', 'forwarded', 'via', 'x-real-ip', 'cf-connecting-ip', 'cf-ray', 'x-original-host'].some(h => req.headers[h]);
 }
+/**
+ * @param {http.IncomingMessage} req
+ * @param {number} limit
+ * @returns {Promise<any>}
+ */
 function readJson(req, limit) {
   return new Promise((resolve, reject) => {
     if (!/^application\/json/i.test(req.headers['content-type'] || '')) return reject(Object.assign(new Error('json only'), { code: 415 }));
@@ -74,6 +101,11 @@ function readJson(req, limit) {
     req.on('error', reject);
   });
 }
+/**
+ * @param {http.ServerResponse} res
+ * @param {string} name
+ * @param {string} type
+ */
 function sendFile(res, name, type) {
   const body = fs.readFileSync(path.join(DIR, name));
   send(res, 200, body, type, type.startsWith('text/html') ? { 'Content-Security-Policy': CSP } : undefined);
@@ -104,6 +136,10 @@ const server = http.createServer((req, res) => {
 });
 server.requestTimeout = 30000;
 
+/**
+ * @param {http.IncomingMessage} req
+ * @param {http.ServerResponse} res
+ */
 async function handle(req, res) {
   const host = String(req.headers.host || '').toLowerCase();
   if (!HOSTS.has(host)) return send(res, 403, { error: 'forbidden' });
@@ -119,6 +155,12 @@ async function handle(req, res) {
   send(res, 404, { error: 'not found' });
 }
 
+/**
+ * @param {http.IncomingMessage} req
+ * @param {http.ServerResponse} res
+ * @param {string} url
+ * @param {Object} ctx
+ */
 async function api(req, res, url, ctx) {
   const method = req.method;
   if (method === 'GET' && url === '/api/ping') return send(res, 200, { ok: true });

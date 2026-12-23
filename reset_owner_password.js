@@ -19,6 +19,13 @@ rl.on('line', line => { const w = waiting.shift(); if (w) w(line); else queued.p
 rl.on('close', () => { ended = true; waiting.splice(0).forEach(w => w(null)); });
 if (tty) { const write = rl._writeToOutput.bind(rl); rl._writeToOutput = s => { if (!muted) write(s); }; }   // do not show the password while typing
 
+/**
+ * Prompts the user with a question and returns their input as a Promise.
+ * Handles terminal output muting for secure password entry and supports piped input.
+ * 
+ * @param {string} question - The prompt string to display to the user.
+ * @returns {Promise<string|null>} A promise resolving to the user input line, or null if the input stream ended.
+ */
 function ask(question) {
   return new Promise(resolve => {
     process.stdout.write(question);

@@ -479,28 +479,42 @@ function openEdit(id) {
   const task = byId(id);
   if (!task) return;
   editId = id;
-  editForm.section.innerHTML = state.sections.map(s => `<option value="${esc(s.id)}">${esc(titleOf(s))}</option>`).join('');
-  editForm.title.value = task.title;
-  editForm.note.value = task.note;
-  editForm.due.value = task.due;
-  editForm.section.value = task.section;
-  editForm.person.value = task.person;
+  if (editForm && editForm.section) {
+    editForm.section.innerHTML = state.sections.map(s => `<option value="${esc(s.id)}">${esc(titleOf(s))}</option>`).join('');
+  }
+  if (editForm && editForm.title) editForm.title.value = task.title || '';
+  if (editForm && editForm.note) editForm.note.value = task.note || '';
+  if (editForm && editForm.due) editForm.due.value = task.due || '';
+  if (editForm && editForm.section) editForm.section.value = task.section || '';
+  if (editForm && editForm.person) editForm.person.value = task.person || '';
   const isReadOnly = !canEdit();
-  editForm.querySelectorAll('input,textarea,select').forEach(el => { el.disabled = isReadOnly; });
-  $('#privRow').hidden = !isOwner();
-  editForm.private.checked = !!task.private;
-  $('#editDel').hidden = isReadOnly;
-  editForm.querySelector('.dlg-actions .primary').hidden = isReadOnly;
-  $('#editCancel').textContent = isReadOnly ? 'Close' : 'Cancel';
-  editForm.querySelector('h2').textContent = isReadOnly ? 'Task' : 'Edit task';
+  if (editForm) {
+    editForm.querySelectorAll('input,textarea,select').forEach(el => { el.disabled = isReadOnly; });
+  }
+  const privRow = $('#privRow');
+  if (privRow) privRow.hidden = !isOwner();
+  if (editForm && editForm.private) editForm.private.checked = !!task.private;
+  const editDel = $('#editDel');
+  if (editDel) editDel.hidden = isReadOnly;
+  if (editForm) {
+    const primaryAction = editForm.querySelector('.dlg-actions .primary');
+    if (primaryAction) primaryAction.hidden = isReadOnly;
+    const editCancel = $('#editCancel');
+    if (editCancel) editCancel.textContent = isReadOnly ? 'Close' : 'Cancel';
+    const dlgTitle = editForm.querySelector('h2');
+    if (dlgTitle) dlgTitle.textContent = isReadOnly ? 'Task' : 'Edit task';
+  }
   const getSectionName = sectionId => {
     const section = secById(sectionId);
     return section ? titleOf(section) : 'a deleted section';
   };
   const historyLines = [...(task.trail || [])].reverse().map(e => `<div>${esc(shortDate(e.at))} · ${esc(getSectionName(e.sec))} → ${esc(getSectionName(e.to))}</div>`);
   historyLines.push(`<div>${esc(shortDate(task.createdAt))} · Added</div>`);
-  $('#editHist').innerHTML = historyLines.join('');
-  editDlg.showModal();
+  const editHist = $('#editHist');
+  if (editHist) editHist.innerHTML = historyLines.join('');
+  if (typeof editDlg !== 'undefined' && editDlg && typeof editDlg.showModal === 'function') {
+    editDlg.showModal();
+  }
 }
 editForm.addEventListener('submit', e => {
   e.preventDefault();
