@@ -107,8 +107,13 @@ function readJson(req, limit) {
  * @param {string} type
  */
 function sendFile(res, name, type) {
-  const body = fs.readFileSync(path.join(DIR, name));
-  send(res, 200, body, type, type.startsWith('text/html') ? { 'Content-Security-Policy': CSP } : undefined);
+  try {
+    const body = fs.readFileSync(path.join(DIR, name));
+    send(res, 200, body, type, type.startsWith('text/html') ? { 'Content-Security-Policy': CSP } : undefined);
+  } catch (err) {
+    log('file read error: ' + (err && err.message || err));
+    send(res, 500, { error: 'server error' });
+  }
 }
 
 // A window from before the sign-in system is still open somewhere: show it a notice and never let it save.
@@ -145,7 +150,7 @@ async function handle(req, res) {
   if (!HOSTS.has(host)) return send(res, 403, { error: 'forbidden' });
   const origin = req.headers.origin;
   if (origin && origin !== `http://${host}` && origin !== `https://${host}`) return send(res, 403, { error: 'forbidden' });
-  const url = req.url.split('?')[0];
+  const url = String(req.url || '').split('?')[0];
   const ctx = { ip: clientIp(req), local: isLocalDirect(req, host) };
 
   if (req.method === 'GET' && (url === '/' || url === '/index.html')) { log('page served'); return sendFile(res, 'index.html', 'text/html; charset=utf-8'); }
