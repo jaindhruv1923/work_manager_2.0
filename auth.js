@@ -6,6 +6,13 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
+/**
+ * Creates and returns the authentication and session management module instance.
+ * 
+ * @param {string} dataDir - Directory path where auth.json, audit.jsonl, and setup codes are stored.
+ * @param {function(string): void} log - Logging function for errors and status messages.
+ * @returns {Object} An object containing authentication methods, session handlers, and audit tools.
+ */
 module.exports = function createAuth(dataDir, log) {
   const FILE = path.join(dataDir, 'auth.json');
   const AUDIT = path.join(dataDir, 'audit.jsonl');
