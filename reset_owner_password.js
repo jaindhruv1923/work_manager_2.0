@@ -29,7 +29,7 @@ if (tty) { const write = rl._writeToOutput.bind(rl); rl._writeToOutput = s => { 
 function ask(question) {
   return new Promise(resolve => {
     process.stdout.write(question);
-    if (queued.length) return resolve(queued.shift());
+    if (queued.length > 0) return resolve(queued.shift());
     if (ended) return resolve(null);
     muted = tty;
     waiting.push(line => { muted = false; if (tty) process.stdout.write('\n'); resolve(line); });

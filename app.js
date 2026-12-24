@@ -475,6 +475,12 @@ whoDlg.addEventListener('close', () => { whoId = null; });
 
 /* ---------- edit-task dialog ---------- */
 const editDlg = $('#editDlg'), editForm = $('#editForm');
+/**
+ * Opens the edit dialog for a specific task, populates form fields, handles permissions,
+ * renders task history, and displays the modal.
+ * @param {string|number} id - The unique identifier of the task to edit.
+ * @returns {void}
+ */
 function openEdit(id) {
   const task = byId(id);
   if (!task) return;

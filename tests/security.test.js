@@ -396,7 +396,6 @@ async function main() {
 
   /* ---------- report ---------- */
   const failed = results.filter(x => !x.ok);
-  const pad = (s, n) => (s + ' '.repeat(n)).slice(0, n);
   for (const x of results) console.log((x.ok ? 'PASS  ' : 'FAIL  ') + x.name + (x.ok ? '' : '\n        -> ' + x.detail));
   console.log(`\n${results.length - failed.length}/${results.length} passed` + (failed.length ? `, ${failed.length} FAILED` : ''));
   for (const d of [dirA, dirB, dirC, dirD, dirE]) { try { fs.rmSync(d, { recursive: true, force: true }); } catch (_) { /* ignore */ } }
