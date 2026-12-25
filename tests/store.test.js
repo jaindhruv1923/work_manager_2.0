@@ -2,9 +2,9 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('fs');
-const path = require('path');
-const os = require('os');
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
 const createStore = require('../store');
 
 function createTempDir() {
@@ -14,15 +14,14 @@ function createTempDir() {
 function cleanupTempDir(dir) {
   try {
     fs.rmSync(dir, { recursive: true, force: true });
-  } catch (e) {
+  } catch {
     // ignore cleanup error
   }
 }
 
 test('createStore initialization and file existence', () => {
   const tmpDir = createTempDir();
-  const logMessages = [];
-  const store = createStore(tmpDir, msg => logMessages.push(msg));
+  const store = createStore(tmpDir, () => {});
 
   assert.equal(store.exists(), false);
   assert.equal(store.FILE, path.join(tmpDir, 'tasks.json'));
@@ -172,8 +171,7 @@ test('demoState produces initial valid demonstration state', () => {
 
 test('readState creates seed file and writeAtomic creates backups', () => {
   const tmpDir = createTempDir();
-  const logMessages = [];
-  const store = createStore(tmpDir, msg => logMessages.push(msg));
+  const store = createStore(tmpDir, () => {});
 
   const initialState = store.readState();
   assert.equal(store.exists(), true);
