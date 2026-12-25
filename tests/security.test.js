@@ -28,7 +28,7 @@ function request(port, o = {}) {
       if (!headers['Content-Type']) headers['Content-Type'] = 'application/json';
       headers['Content-Length'] = Buffer.byteLength(payload);
     }
-    if (o.jar && Object.keys(o.jar).length) headers.Cookie = Object.entries(o.jar).map(([k, v]) => `${k}=${v}`).join('; ');
+    if (o.jar && typeof o.jar === 'object' && Object.keys(o.jar).length) headers.Cookie = Object.entries(o.jar).map(([k, v]) => `${k}=${v}`).join('; ');
     const r = http.request({ host: '127.0.0.1', port, method: o.method || 'GET', path: o.path || '/', headers }, res => {
       const chunks = [];
       res.on('data', c => chunks.push(c));
@@ -36,9 +36,12 @@ function request(port, o = {}) {
         const text = Buffer.concat(chunks).toString('utf8');
         let json = null; try { json = JSON.parse(text); } catch (_) { /* not json */ }
         const setc = [].concat(res.headers['set-cookie'] || []);
-        if (o.jar) for (const c of setc) {
+        if (o.jar && typeof o.jar === 'object') for (const c of setc) {
+          if (typeof c !== 'string') continue;
           const [kv, ...attrs] = c.split(';'); const i = kv.indexOf('=');
+          if (i < 0) continue;
           const name = kv.slice(0, i).trim(), val = kv.slice(i + 1).trim();
+          if (!name) continue;
           if (attrs.some(a => /^\s*max-age=0/i.test(a)) || !val) delete o.jar[name]; else o.jar[name] = val;
         }
         resolve({ status: res.statusCode, headers: res.headers, setCookie: setc, text, json });
