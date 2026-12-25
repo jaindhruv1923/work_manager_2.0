@@ -4,6 +4,13 @@
 const fs = require('fs');
 const path = require('path');
 
+/**
+ * Creates and returns the store management functions for handling tasks and state.
+ * 
+ * @param {string} dataDir - Path to the directory containing task storage and backups.
+ * @param {Function} log - Logging function for errors and diagnostic information.
+ * @returns {Object} Store API methods including readState, writeAtomic, and clean.
+ */
 module.exports = function createStore(dataDir, log) {
   const FILE = path.join(dataDir, 'tasks.json');
   const BACKUPS = path.join(dataDir, 'backups');
