@@ -12,6 +12,7 @@ function createTempDir() {
 }
 
 function cleanupTempDir(dir) {
+  if (!dir || typeof dir !== 'string') return;
   try {
     fs.rmSync(dir, { recursive: true, force: true });
   } catch {

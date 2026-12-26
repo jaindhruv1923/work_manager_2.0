@@ -2,10 +2,10 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const http = require('http');
-const fs = require('fs');
-const path = require('path');
-const os = require('os');
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'board-test-'));
 process.env.BOARD_PORT = '9876';
@@ -14,16 +14,16 @@ process.env.BOARD_DATA_DIR = tmpDir;
 
 require('../server.js');
 
-function request(opts, payload) {
+function request(opts = {}, payload) {
   return new Promise((resolve, reject) => {
     const reqOpts = {
       hostname: '127.0.0.1',
       port: 9876,
-      path: opts.path || '/',
-      method: opts.method || 'GET',
+      path: opts.path ?? '/',
+      method: opts.method ?? 'GET',
       headers: {
         host: '127.0.0.1:9876',
-        ...(opts.headers || {})
+        ...opts.headers
       }
     };
     const req = http.request(reqOpts, (res) => {
@@ -80,6 +80,24 @@ test('GET /api/state with legacy app version returns upgrade notice', async () =
   assert.equal(res.statusCode, 200);
   assert.equal(res.json.version, 'upgrade');
   assert.ok(Array.isArray(res.json.state.tasks));
+});
+
+test('GET /favicon.ico returns 204 no content', async () => {
+  const res = await request({ path: '/favicon.ico' });
+  assert.equal(res.statusCode, 204);
+  assert.equal(res.raw, '');
+});
+
+test('GET /api/state with app version between 3 and SERVER_APP returns refresh instruction', async () => {
+  const res = await request({ path: '/api/state', headers: { 'x-board': '4' } });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.json.version, 'refresh');
+});
+
+test('API request missing x-board header returns 403 forbidden', async () => {
+  const res = await request({ path: '/api/setup', method: 'POST' });
+  assert.equal(res.statusCode, 403);
+  assert.deepEqual(res.json, { error: 'forbidden' });
 });
 
 test.after(() => {
