@@ -4,11 +4,11 @@ const test = require('node:test');
 const assert = require('node:assert');
 
 test('password prompt validation logic', () => {
-  function validatePasswords(a, b) {
-    if (a === null || b === null) {
+  function validatePasswords(newPassword, confirmPassword) {
+    if (newPassword === null || confirmPassword === null) {
       return { success: false, error: 'No password was entered. Nothing was changed.' };
     }
-    if (a !== b) {
+    if (newPassword !== confirmPassword) {
       return { success: false, error: 'The two passwords are not the same. Nothing was changed.' };
     }
     return { success: true };
