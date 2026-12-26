@@ -82,6 +82,24 @@ test('GET /api/state with legacy app version returns upgrade notice', async () =
   assert.ok(Array.isArray(res.json.state.tasks));
 });
 
+test('GET /favicon.ico returns 204 no content', async () => {
+  const res = await request({ path: '/favicon.ico' });
+  assert.equal(res.statusCode, 204);
+  assert.equal(res.raw, '');
+});
+
+test('GET /api/state with app version between 3 and SERVER_APP returns refresh instruction', async () => {
+  const res = await request({ path: '/api/state', headers: { 'x-board': '4' } });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.json.version, 'refresh');
+});
+
+test('API request missing x-board header returns 403 forbidden', async () => {
+  const res = await request({ path: '/api/setup', method: 'POST' });
+  assert.equal(res.statusCode, 403);
+  assert.deepEqual(res.json, { error: 'forbidden' });
+});
+
 test.after(() => {
   try {
     fs.rmSync(tmpDir, { recursive: true, force: true });
