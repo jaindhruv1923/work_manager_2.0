@@ -130,6 +130,26 @@ test('POST with payload exceeding size limit returns 413 error', async () => {
   assert.deepEqual(res.json, { error: 'too big' });
 });
 
+test('GET / returns HTML document', async () => {
+  const res = await request({ path: '/' });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.headers['content-type'], 'text/html; charset=utf-8');
+});
+
+test('POST /api/logout returns 200 and clears session cookie', async () => {
+  const res = await request({ path: '/api/logout', method: 'POST', headers: { 'x-board': '7' } });
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.json, { ok: true });
+  assert.ok(res.headers['set-cookie']);
+  assert.ok(res.headers['set-cookie'][0].includes('Max-Age=0'));
+});
+
+test('GET /api/admin/users unauthenticated returns 401 error', async () => {
+  const res = await request({ path: '/api/admin/users', headers: { 'x-board': '7' } });
+  assert.equal(res.statusCode, 401);
+  assert.deepEqual(res.json, { error: 'login' });
+});
+
 test.after(() => {
   try {
     fs.rmSync(tmpDir, { recursive: true, force: true });
