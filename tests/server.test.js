@@ -16,17 +16,19 @@ require('../server.js');
 
 function request(opts = {}, payload) {
   return new Promise((resolve, reject) => {
+    const safeOpts = (opts && typeof opts === 'object') ? opts : {};
     const reqOpts = {
       hostname: '127.0.0.1',
       port: 9876,
-      path: opts.path ?? '/',
-      method: opts.method ?? 'GET',
+      path: safeOpts.path ?? '/',
+      method: safeOpts.method ?? 'GET',
       headers: {
         host: '127.0.0.1:9876',
-        ...opts.headers
+        ...safeOpts.headers
       }
     };
     const req = http.request(reqOpts, (res) => {
+      res.on('error', reject);
       let data = '';
       res.on('data', (chunk) => { data += chunk; });
       res.on('end', () => {
