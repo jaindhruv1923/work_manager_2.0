@@ -14,11 +14,28 @@ const results = [];
 const rnd = () => crypto.randomBytes(9).toString('base64url');
 const pw = () => 'Zq' + rnd() + '7!';          // a fresh strong password every time; never printed
 
+/**
+ * Records the result of a single security test assertion.
+ * @param {string} name - Human-readable description of the test check.
+ * @param {boolean} ok - Truthy if the test assertion passed, falsy otherwise.
+ * @param {any} [detail] - Additional debugging information on failure.
+ */
 function check(name, ok, detail) { results.push({ name, ok: !!ok, detail: ok ? '' : String(detail === undefined ? '' : detail) }); }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /* ---------- tiny HTTP client with a cookie jar ---------- */
+/**
+ * Creates a new empty cookie jar object for tracking session cookies.
+ * @returns {Object<string, string>} A dictionary mapping cookie names to values.
+ */
 function makeJar() { return {}; }
+
+/**
+ * Performs an HTTP request against the test server instance.
+ * @param {number} port - The local port number the server is listening on.
+ * @param {Object} [o={}] - Request configuration options (method, path, body, headers, jar, app, host, noBoard).
+ * @returns {Promise<{status: number, headers: Object, setCookie: string[], text: string, json: any}>} Resolves with the response details.
+ */
 function request(port, o = {}) {
   return new Promise((resolve, reject) => {
     const headers = { Host: o.host || `127.0.0.1:${port}`, ...(o.noBoard ? {} : { 'X-Board': String(o.app || 7) }), ...(o.headers || {}) };
@@ -42,7 +59,7 @@ function request(port, o = {}) {
           if (i < 0) continue;
           const name = kv.slice(0, i).trim(), val = kv.slice(i + 1).trim();
           if (!name) continue;
-          if (attrs.some(a => /^\s*max-age=0/i.test(a)) || !val) delete o.jar[name]; else o.jar[name] = val;
+          if (attrs.some(a => /^	*max-age=0/i.test(a)) || !val) delete o.jar[name]; else o.jar[name] = val;
         }
         resolve({ status: res.statusCode, headers: res.headers, setCookie: setc, text, json });
       });
@@ -54,6 +71,13 @@ function request(port, o = {}) {
 }
 
 /* ---------- start/stop throwaway servers ---------- */
+/**
+ * Spawns a throwaway instance of the task board server for testing.
+ * @param {number} port - The port number for the server to listen on.
+ * @param {string} dataDir - Temporary directory path for server data storage.
+ * @param {Object} [env={}] - Additional environment variables for the server process.
+ * @returns {Promise<{proc: import('child_process').ChildProcess, exited: number|null}>} Resolves with the spawned process reference and exit status.
+ */
 function startServer(port, dataDir, env = {}) {
   return new Promise((resolve, reject) => {
     const p = spawn(process.execPath, [SERVER], { env: { ...process.env, BOARD_PORT: String(port), BOARD_DATA_DIR: dataDir, ...env }, stdio: 'ignore' });
