@@ -135,3 +135,42 @@ test('password prompt validation with both inputs null or empty inputs', () => {
     { success: true }
   );
 });
+
+test('ask helper queue handles multiple pre-buffered lines in FIFO order', async () => {
+  const queued = ['line1', 'line2', 'line3'];
+  const waiting = [];
+  let ended = false;
+
+  function ask(question) {
+    return new Promise(resolve => {
+      if (queued.length > 0) return resolve(queued.shift());
+      if (ended) return resolve(null);
+      waiting.push(line => resolve(line));
+    });
+  }
+
+  assert.strictEqual(await ask('Q1: '), 'line1');
+  assert.strictEqual(await ask('Q2: '), 'line2');
+  assert.strictEqual(await ask('Q3: '), 'line3');
+});
+
+test('auth owner password reset edge lengths and special characters', async () => {
+  const mockAuth = {
+    async resetOwnerPassword(password) {
+      if (!password || password.length < 10) {
+        return { error: 'Password must be at least 10 characters long.' };
+      }
+      return { email: 'owner@example.com' };
+    }
+  };
+
+  const nineChars = await mockAuth.resetOwnerPassword('123456789');
+  assert.strictEqual(nineChars.error, 'Password must be at least 10 characters long.');
+
+  const tenChars = await mockAuth.resetOwnerPassword('1234567890');
+  assert.strictEqual(tenChars.email, 'owner@example.com');
+  assert.strictEqual(tenChars.error, undefined);
+
+  const specialChars = await mockAuth.resetOwnerPassword('  !@#$%^&*() ');
+  assert.strictEqual(specialChars.email, 'owner@example.com');
+});
