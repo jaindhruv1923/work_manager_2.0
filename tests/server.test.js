@@ -16,17 +16,19 @@ require('../server.js');
 
 function request(opts = {}, payload) {
   return new Promise((resolve, reject) => {
+    const safeOpts = (opts && typeof opts === 'object') ? opts : {};
     const reqOpts = {
       hostname: '127.0.0.1',
       port: 9876,
-      path: opts.path ?? '/',
-      method: opts.method ?? 'GET',
+      path: safeOpts.path ?? '/',
+      method: safeOpts.method ?? 'GET',
       headers: {
         host: '127.0.0.1:9876',
-        ...opts.headers
+        ...safeOpts.headers
       }
     };
     const req = http.request(reqOpts, (res) => {
+      res.on('error', reject);
       let data = '';
       res.on('data', (chunk) => { data += chunk; });
       res.on('end', () => {
@@ -98,6 +100,34 @@ test('API request missing x-board header returns 403 forbidden', async () => {
   const res = await request({ path: '/api/setup', method: 'POST' });
   assert.equal(res.statusCode, 403);
   assert.deepEqual(res.json, { error: 'forbidden' });
+});
+
+test('POST with non-JSON Content-Type returns 415 error', async () => {
+  const res = await request(
+    { path: '/api/setup', method: 'POST', headers: { 'x-board': '7', 'content-type': 'text/plain' } },
+    'hello'
+  );
+  assert.equal(res.statusCode, 415);
+  assert.deepEqual(res.json, { error: 'json only' });
+});
+
+test('POST with invalid JSON body returns 400 error', async () => {
+  const res = await request(
+    { path: '/api/setup', method: 'POST', headers: { 'x-board': '7', 'content-type': 'application/json' } },
+    '{ invalid json'
+  );
+  assert.equal(res.statusCode, 400);
+  assert.deepEqual(res.json, { error: 'bad json' });
+});
+
+test('POST with payload exceeding size limit returns 413 error', async () => {
+  const hugeBody = JSON.stringify({ data: 'a'.repeat(12000) });
+  const res = await request(
+    { path: '/api/setup', method: 'POST', headers: { 'x-board': '7', 'content-type': 'application/json' } },
+    hugeBody
+  );
+  assert.equal(res.statusCode, 413);
+  assert.deepEqual(res.json, { error: 'too big' });
 });
 
 test.after(() => {
