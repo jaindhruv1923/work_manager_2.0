@@ -7,10 +7,18 @@ const path = require('node:path');
 const os = require('node:os');
 const createStore = require('../store');
 
+/**
+ * Creates a temporary directory for isolated test execution.
+ * @returns {string} Absolute path to the created temporary directory.
+ */
 function createTempDir() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'store-test-'));
 }
 
+/**
+ * Cleans up and deletes a temporary directory recursively.
+ * @param {string} dir - The absolute path of the directory to remove.
+ */
 function cleanupTempDir(dir) {
   if (!dir || typeof dir !== 'string') return;
   try {
