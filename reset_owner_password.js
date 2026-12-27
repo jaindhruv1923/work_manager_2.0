@@ -37,14 +37,19 @@ function ask(question) {
 }
 
 (async () => {
-  console.log('Reset the owner password for the board in: ' + dataDir);
-  const a = await ask('New password (at least 10 characters): ');
-  const b = a === null ? null : await ask('Type it again: ');
-  rl.close();
-  if (a === null || b === null) { console.error('\nNo password was entered. Nothing was changed.'); process.exit(1); }
-  if (a !== b) { console.error('The two passwords are not the same. Nothing was changed.'); process.exit(1); }
-  const r = await auth.resetOwnerPassword(a);
-  if (r.error) { console.error(r.error + ' Nothing was changed.'); process.exit(1); }
-  console.log(`Done. You can now sign in as ${r.email} with the new password.`);
-  process.exit(0);
+  try {
+    console.log('Reset the owner password for the board in: ' + dataDir);
+    const a = await ask('New password (at least 10 characters): ');
+    const b = a === null ? null : await ask('Type it again: ');
+    rl.close();
+    if (a === null || b === null) { console.error('\nNo password was entered. Nothing was changed.'); process.exit(1); }
+    if (a !== b) { console.error('The two passwords are not the same. Nothing was changed.'); process.exit(1); }
+    const r = await auth.resetOwnerPassword(a);
+    if (!r || r.error) { console.error((r && r.error ? r.error : 'Failed to reset password.') + ' Nothing was changed.'); process.exit(1); }
+    console.log(`Done. You can now sign in as ${r.email} with the new password.`);
+    process.exit(0);
+  } catch (err) {
+    console.error((err && err.message ? err.message : String(err)) + ' Nothing was changed.');
+    process.exit(1);
+  }
 })();
