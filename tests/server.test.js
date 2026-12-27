@@ -100,6 +100,34 @@ test('API request missing x-board header returns 403 forbidden', async () => {
   assert.deepEqual(res.json, { error: 'forbidden' });
 });
 
+test('POST with non-JSON Content-Type returns 415 error', async () => {
+  const res = await request(
+    { path: '/api/setup', method: 'POST', headers: { 'x-board': '7', 'content-type': 'text/plain' } },
+    'hello'
+  );
+  assert.equal(res.statusCode, 415);
+  assert.deepEqual(res.json, { error: 'json only' });
+});
+
+test('POST with invalid JSON body returns 400 error', async () => {
+  const res = await request(
+    { path: '/api/setup', method: 'POST', headers: { 'x-board': '7', 'content-type': 'application/json' } },
+    '{ invalid json'
+  );
+  assert.equal(res.statusCode, 400);
+  assert.deepEqual(res.json, { error: 'bad json' });
+});
+
+test('POST with payload exceeding size limit returns 413 error', async () => {
+  const hugeBody = JSON.stringify({ data: 'a'.repeat(12000) });
+  const res = await request(
+    { path: '/api/setup', method: 'POST', headers: { 'x-board': '7', 'content-type': 'application/json' } },
+    hugeBody
+  );
+  assert.equal(res.statusCode, 413);
+  assert.deepEqual(res.json, { error: 'too big' });
+});
+
 test.after(() => {
   try {
     fs.rmSync(tmpDir, { recursive: true, force: true });
