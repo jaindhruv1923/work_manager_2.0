@@ -14,6 +14,12 @@ process.env.BOARD_DATA_DIR = tmpDir;
 
 require('../server.js');
 
+/**
+ * Helper function to perform HTTP requests against the test server.
+ * @param {Object} [opts={}] - Request options including path, method, and headers.
+ * @param {Object|string} [payload] - Optional request body payload to send.
+ * @returns {Promise<Object>} Resolves to an object containing statusCode, headers, raw response, and parsed json.
+ */
 function request(opts = {}, payload) {
   return new Promise((resolve, reject) => {
     const safeOpts = (opts && typeof opts === 'object') ? opts : {};
@@ -146,6 +152,27 @@ test('POST /api/logout returns 200 and clears session cookie', async () => {
 
 test('GET /api/admin/users unauthenticated returns 401 error', async () => {
   const res = await request({ path: '/api/admin/users', headers: { 'x-board': '7' } });
+  assert.equal(res.statusCode, 401);
+  assert.deepEqual(res.json, { error: 'login' });
+});
+
+test('GET /index.html returns HTML document', async () => {
+  const res = await request({ path: '/index.html' });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.headers['content-type'], 'text/html; charset=utf-8');
+});
+
+test('GET unknown non-API route returns 404 error', async () => {
+  const res = await request({ path: '/unknown-page' });
+  assert.equal(res.statusCode, 404);
+  assert.deepEqual(res.json, { error: 'not found' });
+});
+
+test('POST /api/password unauthenticated returns 401 error', async () => {
+  const res = await request(
+    { path: '/api/password', method: 'POST', headers: { 'x-board': '7', 'content-type': 'application/json' } },
+    { oldPassword: 'a', newPassword: 'b' }
+  );
   assert.equal(res.statusCode, 401);
   assert.deepEqual(res.json, { error: 'login' });
 });
