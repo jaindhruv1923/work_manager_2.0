@@ -14,6 +14,12 @@ process.env.BOARD_DATA_DIR = tmpDir;
 
 require('../server.js');
 
+/**
+ * Helper function to perform HTTP requests against the test server.
+ * @param {Object} [opts={}] - Request options including path, method, and headers.
+ * @param {Object|string} [payload] - Optional request body payload to send.
+ * @returns {Promise<Object>} Resolves to an object containing statusCode, headers, raw response, and parsed json.
+ */
 function request(opts = {}, payload) {
   return new Promise((resolve, reject) => {
     const safeOpts = (opts && typeof opts === 'object') ? opts : {};
