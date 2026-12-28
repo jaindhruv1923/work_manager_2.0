@@ -7,6 +7,8 @@ const path = require('node:path');
 const os = require('node:os');
 const createStore = require('../store');
 
+const noop = () => {};
+
 /**
  * Creates a temporary directory for isolated test execution.
  * @returns {string} Absolute path to the created temporary directory.
@@ -30,7 +32,7 @@ function cleanupTempDir(dir) {
 
 test('createStore initialization and file existence', () => {
   const tmpDir = createTempDir();
-  const store = createStore(tmpDir, () => {});
+  const store = createStore(tmpDir, noop);
 
   assert.equal(store.exists(), false);
   assert.equal(store.FILE, path.join(tmpDir, 'tasks.json'));
@@ -39,14 +41,14 @@ test('createStore initialization and file existence', () => {
 });
 
 test('clean validates input and throws on bad state', () => {
-  const store = createStore('/tmp', () => {});
+  const store = createStore('/tmp', noop);
   assert.throws(() => store.clean(null), /bad state/);
   assert.throws(() => store.clean({}), /bad state/);
   assert.throws(() => store.clean({ tasks: 'invalid' }), /bad state/);
 });
 
 test('clean sanitizes sections, tasks, people, and trail', () => {
-  const store = createStore('/tmp', () => {});
+  const store = createStore('/tmp', noop);
   const rawInput = {
     sections: [
       { id: 'todo', name: 'To start', collapsed: true },
@@ -95,7 +97,7 @@ test('clean sanitizes sections, tasks, people, and trail', () => {
 });
 
 test('viewFor filters tasks and people by role', () => {
-  const store = createStore('/tmp', () => {});
+  const store = createStore('/tmp', noop);
   const state = store.clean({
     tasks: [
       { id: 't-1', title: 'Public task', section: 'todo', person: 'Alice' },
@@ -115,7 +117,7 @@ test('viewFor filters tasks and people by role', () => {
 });
 
 test('mergeEditor preserves private tasks and stored system settings', () => {
-  const store = createStore('/tmp', () => {});
+  const store = createStore('/tmp', noop);
   const stored = store.clean({
     sections: [{ id: 'todo', name: 'To start' }],
     people: ['Alice'],
@@ -148,7 +150,7 @@ test('mergeEditor preserves private tasks and stored system settings', () => {
 });
 
 test('diffSummary generates human readable task change summary', () => {
-  const store = createStore('/tmp', () => {});
+  const store = createStore('/tmp', noop);
   const before = store.clean({
     tasks: [
       { id: '1', title: 'Task 1', section: 'todo' },
@@ -170,7 +172,7 @@ test('diffSummary generates human readable task change summary', () => {
 });
 
 test('demoState produces initial valid demonstration state', () => {
-  const store = createStore('/tmp', () => {});
+  const store = createStore('/tmp', noop);
   const demo = store.demoState();
   assert.equal(demo.version, 2);
   assert.ok(demo.tasks.length > 0);
@@ -180,7 +182,7 @@ test('demoState produces initial valid demonstration state', () => {
 
 test('readState creates seed file and writeAtomic creates backups', () => {
   const tmpDir = createTempDir();
-  const store = createStore(tmpDir, () => {});
+  const store = createStore(tmpDir, noop);
 
   const initialState = store.readState();
   assert.equal(store.exists(), true);
