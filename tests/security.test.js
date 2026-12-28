@@ -20,7 +20,7 @@ const pw = () => 'Zq' + rnd() + '7!';          // a fresh strong password every 
  * @param {boolean} ok - Truthy if the test assertion passed, falsy otherwise.
  * @param {any} [detail] - Additional debugging information on failure.
  */
-function check(name, ok, detail) { results.push({ name, ok: !!ok, detail: ok ? '' : String(detail === undefined ? '' : detail) }); }
+function check(name, ok, detail) { results.push({ name, ok: !!ok, detail: ok ? '' : String(detail ?? '') }); }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /* ---------- tiny HTTP client with a cookie jar ---------- */
@@ -53,13 +53,18 @@ function request(port, o = {}) {
         const text = Buffer.concat(chunks).toString('utf8');
         let json = null; try { json = JSON.parse(text); } catch (_) { /* not json */ }
         const setc = [].concat(res.headers['set-cookie'] || []);
-        if (o.jar && typeof o.jar === 'object') for (const c of setc) {
-          if (typeof c !== 'string') continue;
-          const [kv, ...attrs] = c.split(';'); const i = kv.indexOf('=');
-          if (i < 0) continue;
-          const name = kv.slice(0, i).trim(), val = kv.slice(i + 1).trim();
-          if (!name) continue;
-          if (attrs.some(a => /^	*max-age=0/i.test(a)) || !val) delete o.jar[name]; else o.jar[name] = val;
+        if (o.jar && typeof o.jar === 'object') {
+          for (const cookieHeader of setc) {
+            if (typeof cookieHeader !== 'string') continue;
+            const [kv, ...attrs] = cookieHeader.split(';');
+            const eqIndex = kv.indexOf('=');
+            if (eqIndex < 0) continue;
+            const name = kv.slice(0, eqIndex).trim();
+            const val = kv.slice(eqIndex + 1).trim();
+            if (!name) continue;
+            const isExpired = attrs.some(a => /^\s*max-age=0/i.test(a));
+            if (isExpired || !val) delete o.jar[name]; else o.jar[name] = val;
+          }
         }
         resolve({ status: res.statusCode, headers: res.headers, setCookie: setc, text, json });
       });
