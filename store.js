@@ -15,6 +15,9 @@ module.exports = function createStore(dataDir, log) {
   const FILE = path.join(dataDir, 'tasks.json');
   const BACKUPS = path.join(dataDir, 'backups');
 
+  /**
+   * @returns {string}
+   */
   function localToday() {
     const d = new Date();
     const p = n => String(n).padStart(2, '0');
