@@ -150,6 +150,27 @@ test('GET /api/admin/users unauthenticated returns 401 error', async () => {
   assert.deepEqual(res.json, { error: 'login' });
 });
 
+test('GET /index.html returns HTML document', async () => {
+  const res = await request({ path: '/index.html' });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.headers['content-type'], 'text/html; charset=utf-8');
+});
+
+test('GET unknown non-API route returns 404 error', async () => {
+  const res = await request({ path: '/unknown-page' });
+  assert.equal(res.statusCode, 404);
+  assert.deepEqual(res.json, { error: 'not found' });
+});
+
+test('POST /api/password unauthenticated returns 401 error', async () => {
+  const res = await request(
+    { path: '/api/password', method: 'POST', headers: { 'x-board': '7', 'content-type': 'application/json' } },
+    { oldPassword: 'a', newPassword: 'b' }
+  );
+  assert.equal(res.statusCode, 401);
+  assert.deepEqual(res.json, { error: 'login' });
+});
+
 test.after(() => {
   try {
     fs.rmSync(tmpDir, { recursive: true, force: true });
