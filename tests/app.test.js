@@ -36,6 +36,16 @@ function createMockElement() {
   };
 }
 
+function createMockStorage() {
+  const store = new Map();
+  return {
+    getItem: (key) => (store.has(key) ? store.get(key) : null),
+    setItem: (key, value) => { store.set(key, String(value)); },
+    removeItem: (key) => { store.delete(key); },
+    clear: () => { store.clear(); }
+  };
+}
+
 function loadApp() {
   const codePath = path.resolve(__dirname, '../app.js');
   const code = fs.readFileSync(codePath, 'utf8');
@@ -45,13 +55,6 @@ function loadApp() {
     .replace(/\}\)\(\);\s*$/, '');
 
   const mockElement = createMockElement();
-  const mockStorage = {
-    _data: {},
-    getItem(k) { return this._data[k] || null; },
-    setItem(k, v) { this._data[k] = String(v); },
-    removeItem(k) { delete this._data[k]; },
-    clear() { this._data = {}; }
-  };
 
   const sandbox = {
     console,
@@ -86,8 +89,8 @@ function loadApp() {
       innerHeight: 768
     },
     location: { reload: () => {} },
-    localStorage: mockStorage,
-    sessionStorage: mockStorage,
+    localStorage: createMockStorage(),
+    sessionStorage: createMockStorage(),
     crypto: { randomUUID: () => 'test-uuid-1234' },
     fetch: async () => ({
       ok: true,
