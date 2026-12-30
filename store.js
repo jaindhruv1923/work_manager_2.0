@@ -60,7 +60,11 @@ module.exports = function createStore(dataDir, log) {
       if (!e || typeof e !== 'object') continue;
       const sec = str(e.sec, 30), to = str(e.to, 30), at = str(e.at, 40);
       // hide:true = the faded copy was removed from the board (the entry stays in the task's History)
-      if (sec && to && !isNaN(Date.parse(at))) out.push(e.hide === true ? { sec, to, at, hide: true } : { sec, to, at });
+      if (sec && to && !isNaN(Date.parse(at))) {
+        const entry = { sec, to, at };
+        if (e.hide === true) entry.hide = true;
+        out.push(entry);
+      }
     }
     return out;
   }
