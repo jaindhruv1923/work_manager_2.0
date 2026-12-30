@@ -39,9 +39,13 @@ function createMockElement() {
 function createMockStorage() {
   const store = new Map();
   return {
-    getItem: (key) => (store.has(key) ? store.get(key) : null),
-    setItem: (key, value) => { store.set(key, String(value)); },
-    removeItem: (key) => { store.delete(key); },
+    getItem: (key) => (key != null && store.has(String(key)) ? store.get(String(key)) : null),
+    setItem: (key, value) => {
+      if (key != null) store.set(String(key), String(value));
+    },
+    removeItem: (key) => {
+      if (key != null) store.delete(String(key));
+    },
     clear: () => { store.clear(); }
   };
 }
@@ -74,7 +78,9 @@ function loadApp() {
     clearTimeout: () => {},
     setInterval: () => 0,
     clearInterval: () => {},
-    requestAnimationFrame: (cb) => cb(),
+    requestAnimationFrame: (cb) => {
+      if (typeof cb === 'function') cb();
+    },
     document: {
       querySelector: () => mockElement,
       querySelectorAll: () => [],

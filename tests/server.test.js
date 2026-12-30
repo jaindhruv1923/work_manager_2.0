@@ -19,9 +19,9 @@ require('../server.js');
 
 /**
  * Helper function to perform HTTP requests against the test server.
- * @param {Object} [opts={}] - Request options including path, method, and headers.
- * @param {Object|string} [payload] - Optional request body payload to send.
- * @returns {Promise<Object>} Resolves to an object containing statusCode, headers, raw response, and parsed json.
+ * @param {Object} [opts={}]
+ * @param {Object|string} [payload]
+ * @returns {Promise<Object>}
  */
 function request(opts = {}, payload) {
   return new Promise((resolve, reject) => {
@@ -196,6 +196,29 @@ test('PUT /api/state with legacy app version returns 409 conflict', async () => 
   const res = await request({ path: '/api/state', method: 'PUT', headers: { 'x-board': '1' } });
   assert.equal(res.statusCode, 409);
   assert.equal(res.json.version, 'upgrade');
+});
+
+test('Origin header matching valid host returns 200 ok', async () => {
+  const res = await request({ path: '/api/ping', headers: { origin: `http://${TEST_HOST}:${TEST_PORT}` } });
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.json, { ok: true });
+});
+
+test('POST /api/demo returns 200 and sets session cookie', async () => {
+  const res = await request(
+    { path: '/api/demo', method: 'POST', headers: { 'x-board': '7', 'content-type': 'application/json' } },
+    {}
+  );
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.json, { ok: true });
+  assert.ok(res.headers['set-cookie']);
+  assert.ok(res.headers['set-cookie'][0].includes('board_sid='));
+});
+
+test('GET /api/admin/audit unauthenticated returns 401 error', async () => {
+  const res = await request({ path: '/api/admin/audit', headers: { 'x-board': '7' } });
+  assert.equal(res.statusCode, 401);
+  assert.deepEqual(res.json, { error: 'login' });
 });
 
 test.after(() => {
