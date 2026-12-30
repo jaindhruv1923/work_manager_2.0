@@ -177,6 +177,24 @@ test('POST /api/password unauthenticated returns 401 error', async () => {
   assert.deepEqual(res.json, { error: 'login' });
 });
 
+test('GET /app.js returns JavaScript document', async () => {
+  const res = await request({ path: '/app.js' });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.headers['content-type'], 'text/javascript; charset=utf-8');
+});
+
+test('GET /api/state unauthenticated with valid x-board header returns 401 error', async () => {
+  const res = await request({ path: '/api/state', headers: { 'x-board': '7' } });
+  assert.equal(res.statusCode, 401);
+  assert.deepEqual(res.json, { error: 'login' });
+});
+
+test('PUT /api/state with legacy app version returns 409 conflict', async () => {
+  const res = await request({ path: '/api/state', method: 'PUT', headers: { 'x-board': '1' } });
+  assert.equal(res.statusCode, 409);
+  assert.equal(res.json.version, 'upgrade');
+});
+
 test.after(() => {
   try {
     fs.rmSync(tmpDir, { recursive: true, force: true });
