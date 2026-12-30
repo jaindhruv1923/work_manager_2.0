@@ -7,9 +7,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 
+const TEST_HOST = '127.0.0.1';
+const TEST_PORT = 9876;
+
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'board-test-'));
-process.env.BOARD_PORT = '9876';
-process.env.BOARD_BIND = '127.0.0.1';
+process.env.BOARD_PORT = String(TEST_PORT);
+process.env.BOARD_BIND = TEST_HOST;
 process.env.BOARD_DATA_DIR = tmpDir;
 
 require('../server.js');
@@ -24,12 +27,12 @@ function request(opts = {}, payload) {
   return new Promise((resolve, reject) => {
     const safeOpts = (opts && typeof opts === 'object') ? opts : {};
     const reqOpts = {
-      hostname: '127.0.0.1',
-      port: 9876,
+      hostname: TEST_HOST,
+      port: TEST_PORT,
       path: safeOpts.path ?? '/',
       method: safeOpts.method ?? 'GET',
       headers: {
-        host: '127.0.0.1:9876',
+        host: `${TEST_HOST}:${TEST_PORT}`,
         ...safeOpts.headers
       }
     };
