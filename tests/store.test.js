@@ -195,8 +195,8 @@ test('readState creates seed file and writeAtomic creates backups', () => {
   assert.equal(reloaded.tasks.length, 4);
   assert.ok(fs.existsSync(path.join(tmpDir, 'backups')));
 
-  const version = store.versionOf();
-  assert.ok(typeof version === 'string' && version.length > 0);
+  const storeVersion = store.versionOf();
+  assert.ok(typeof storeVersion === 'string' && storeVersion.length > 0);
 
   cleanupTempDir(tmpDir);
 });
