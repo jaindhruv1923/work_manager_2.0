@@ -261,7 +261,7 @@ module.exports = function createStore(dataDir, log) {
         const b = path.join(BACKUPS, `tasks-${localToday()}.json`);
         if (!fs.existsSync(b)) fs.copyFileSync(FILE, b);
       }
-    } catch (e) { log('backup failed: ' + e.message); }
+    } catch (e) { if (typeof log === 'function') log('backup failed: ' + e.message); }
     const tmp = FILE + '.tmp';
     fs.writeFileSync(tmp, JSON.stringify(state, null, 2), 'utf8');
     fs.renameSync(tmp, FILE);
@@ -281,7 +281,13 @@ module.exports = function createStore(dataDir, log) {
   }
 
   // The file's modified time is the version: an edit made outside the page is noticed too.
-  const versionOf = () => String(fs.statSync(FILE).mtimeMs);
+  const versionOf = () => {
+    try {
+      return String(fs.statSync(FILE).mtimeMs);
+    } catch (e) {
+      return '0';
+    }
+  };
 
   return { FILE, clean, viewFor, mergeEditor, diffSummary, demoState, writeAtomic, readState, versionOf, exists: () => fs.existsSync(FILE) };
 };
