@@ -262,6 +262,34 @@ test('POST /api/password with demo session returns 403 forbidden error', async (
   assert.deepEqual(res.json, { error: 'forbidden' });
 });
 
+test('POST /api/admin user action unauthenticated returns 401 error', async () => {
+  const res = await request(
+    { path: '/api/admin/users/u_123456789012/approve', method: 'POST', headers: { 'x-board': '7', 'content-type': 'application/json' } },
+    { role: 'editor' }
+  );
+  assert.equal(res.statusCode, 401);
+  assert.deepEqual(res.json, { error: 'login' });
+});
+
+test('PUT /api/state with app version between 3 and SERVER_APP returns 409 refresh instruction', async () => {
+  const res = await request(
+    { path: '/api/state', method: 'PUT', headers: { 'x-board': '4', 'content-type': 'application/json' } },
+    { baseVersion: '1', state: {} }
+  );
+  assert.equal(res.statusCode, 409);
+  assert.equal(res.json.version, 'refresh');
+  assert.equal(typeof res.json.app, 'number');
+});
+
+test('POST /api/demo with JSON array payload parses cleanly as empty object', async () => {
+  const res = await request(
+    { path: '/api/demo', method: 'POST', headers: { 'x-board': '7', 'content-type': 'application/json' } },
+    '[1, 2, 3]'
+  );
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.json, { ok: true });
+});
+
 test.after(() => {
   try {
     fs.rmSync(tmpDir, { recursive: true, force: true });
