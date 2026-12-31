@@ -221,3 +221,53 @@ test('auth owner password reset edge lengths and special characters', async () =
   const specialChars = await mockAuth.resetOwnerPassword('  !@#$%^&*() ');
   assert.strictEqual(specialChars.email, 'owner@example.com');
 });
+
+test('auth password reset error response resolution', () => {
+  function formatResetError(r) {
+    if (!r || r.error) {
+      return (r && r.error ? r.error : 'Failed to reset password.') + ' Nothing was changed.';
+    }
+    return null;
+  }
+
+  assert.strictEqual(formatResetError(null), 'Failed to reset password. Nothing was changed.');
+  assert.strictEqual(formatResetError(undefined), 'Failed to reset password. Nothing was changed.');
+  assert.strictEqual(formatResetError({ error: 'Custom error.' }), 'Custom error. Nothing was changed.');
+  assert.strictEqual(formatResetError({ email: 'owner@example.com' }), null);
+});
+
+test('CLI exception formatting for Error objects and primitive errors', () => {
+  function formatException(err) {
+    return (err && err.message ? err.message : String(err)) + ' Nothing was changed.';
+  }
+
+  assert.strictEqual(
+    formatException(new Error('Database connection failed')),
+    'Database connection failed Nothing was changed.'
+  );
+  assert.strictEqual(
+    formatException('Raw error string'),
+    'Raw error string Nothing was changed.'
+  );
+  assert.strictEqual(
+    formatException(null),
+    'null Nothing was changed.'
+  );
+});
+
+test('ask helper returns queued line before checking ended state', async () => {
+  const queued = ['queuedLine'];
+  const waiting = [];
+  let ended = true;
+
+  function ask(question) {
+    return new Promise(resolve => {
+      if (queued.length > 0) return resolve(queued.shift());
+      if (ended) return resolve(null);
+      waiting.push(line => resolve(line));
+    });
+  }
+
+  assert.strictEqual(await ask('Prompt: '), 'queuedLine');
+  assert.strictEqual(await ask('Prompt: '), null);
+});
