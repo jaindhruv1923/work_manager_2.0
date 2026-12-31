@@ -50,9 +50,18 @@ module.exports = function createStore(dataDir, log) {
     };
   }
 
+  /**
+   * @param {any} v
+   * @param {number} max
+   * @returns {string}
+   */
   const str = (v, max) => (typeof v === 'string' ? v : '').slice(0, max);
 
   // A task's trail: every time it left a section ("sec") for another one ("to"), and when.
+  /**
+   * @param {any} v
+   * @returns {Array<Object>}
+   */
   function cleanTrail(v) {
     if (!Array.isArray(v)) return [];
     const out = [];
@@ -69,6 +78,10 @@ module.exports = function createStore(dataDir, log) {
     return out;
   }
 
+  /**
+   * @param {any} input
+   * @returns {Array<Object>}
+   */
   function cleanSections(input) {
     const raw = Array.isArray(input) ? input.filter(s => s && typeof s === 'object') : [];
     const out = BUILTIN.map(b => {
@@ -91,6 +104,10 @@ module.exports = function createStore(dataDir, log) {
     return out;
   }
 
+  /**
+   * @param {any} input
+   * @returns {Object}
+   */
   function clean(input) {
     if (!input || typeof input !== 'object' || !Array.isArray(input.tasks)) throw new Error('bad state');
     const sections = cleanSections(input.sections);
@@ -140,6 +157,11 @@ module.exports = function createStore(dataDir, log) {
   /* ---------- who may see and change what ---------- */
 
   // Owner sees everything. Everyone else never receives private tasks, or names that only appear on them.
+  /**
+   * @param {Object} state
+   * @param {string} role
+   * @returns {Object}
+   */
   function viewFor(state, role) {
     if (role === 'owner') return state;
     const tasks = state.tasks.filter(t => !t.private);
@@ -149,6 +171,11 @@ module.exports = function createStore(dataDir, log) {
 
   // An editor can add, move, edit and delete the tasks they can see. They cannot touch private tasks,
   // make a task private, or change sections and settings. Private tasks are put back where they were.
+  /**
+   * @param {Object} stored
+   * @param {any} incomingRaw
+   * @returns {Object}
+   */
   function mergeEditor(stored, incomingRaw) {
     const inc = clean(incomingRaw);
     const priv = stored.tasks.map((t, i) => ({ t, i })).filter(x => x.t.private);
@@ -171,6 +198,11 @@ module.exports = function createStore(dataDir, log) {
   }
 
   // A short description of what changed, for the activity list (task titles only).
+  /**
+   * @param {Object} before
+   * @param {Object} after
+   * @returns {string}
+   */
   function diffSummary(before, after) {
     const b = new Map(before.tasks.map(t => [t.id, t]));
     const a = new Map(after.tasks.map(t => [t.id, t]));
@@ -187,6 +219,9 @@ module.exports = function createStore(dataDir, log) {
 
   // The board shown to a "just visiting" person: made-up tasks only, built fresh each time with dates relative to today.
   // It never reads tasks.json, so nothing real can leak through it.
+  /**
+   * @returns {Object}
+   */
   function demoState() {
     const DAY = 864e5, t0 = Date.now();
     const ago = d => new Date(t0 - d * DAY).toISOString();
@@ -214,6 +249,9 @@ module.exports = function createStore(dataDir, log) {
 
   /* ---------- files ---------- */
 
+  /**
+   * @param {Object} state
+   */
   function writeAtomic(state) {
     fs.mkdirSync(dataDir, { recursive: true });
     // One backup per day, taken before the first write of that day.
@@ -229,6 +267,9 @@ module.exports = function createStore(dataDir, log) {
     fs.renameSync(tmp, FILE);
   }
 
+  /**
+   * @returns {Object}
+   */
   function readState() {
     try {
       // Strip a BOM (some editors add one) so a hand-edited file still loads.
