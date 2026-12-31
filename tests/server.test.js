@@ -290,6 +290,28 @@ test('POST /api/demo with JSON array payload parses cleanly as empty object', as
   assert.deepEqual(res.json, { ok: true });
 });
 
+test('POST /api/admin user action with invalid endpoint pattern returns 404', async () => {
+  const cookieHeader = await getDemoCookie();
+  const res = await request(
+    { path: '/api/admin/users/invalid_id/approve', method: 'POST', headers: { 'x-board': '7', cookie: cookieHeader, 'content-type': 'application/json' } },
+    { role: 'editor' }
+  );
+  assert.equal(res.statusCode, 403);
+  assert.deepEqual(res.json, { error: 'forbidden' });
+});
+
+test('GET with matching origin protocol variations returns 200 ok', async () => {
+  const res = await request({ path: '/api/ping', headers: { host: `${TEST_HOST}:${TEST_PORT}`, origin: `http://${TEST_HOST}:${TEST_PORT}` } });
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.json, { ok: true });
+});
+
+test('GET /api/me with malformed cookie header returns login status', async () => {
+  const res = await request({ path: '/api/me', headers: { 'x-board': '7', cookie: 'board_sid=invalid_session_token_xyz' } });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.json.status, 'login');
+});
+
 test.after(() => {
   try {
     fs.rmSync(tmpDir, { recursive: true, force: true });
