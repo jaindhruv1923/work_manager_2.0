@@ -11,6 +11,8 @@ describe('Auth Module', () => {
   let auth;
   let logs;
 
+  const getSetupCode = () => fs.readFileSync(path.join(tempDir, 'setup-code.txt'), 'utf8').trim();
+
   beforeEach(() => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'auth-test-'));
     logs = [];
@@ -20,15 +22,14 @@ describe('Auth Module', () => {
   afterEach(() => {
     try {
       fs.rmSync(tempDir, { recursive: true, force: true });
-    } catch (e) {}
+    } catch {}
   });
 
   it('should report no owner initially and allow setup', async () => {
     assert.strictEqual(auth.hasOwner(), false);
     assert.strictEqual(auth.pendingCount(), 0);
 
-    const setupCodePath = path.join(tempDir, 'setup-code.txt');
-    const code = fs.readFileSync(setupCodePath, 'utf8').trim();
+    const code = getSetupCode();
 
     const result = await auth.setupOwner(
       { name: 'Test Owner', email: 'owner@example.com', password: 'securepassword123', code },
@@ -51,8 +52,7 @@ describe('Auth Module', () => {
   });
 
   it('should allow signup after setup', async () => {
-    const setupCodePath = path.join(tempDir, 'setup-code.txt');
-    const code = fs.readFileSync(setupCodePath, 'utf8').trim();
+    const code = getSetupCode();
     await auth.setupOwner(
       { name: 'Test Owner', email: 'owner@example.com', password: 'securepassword123', code },
       { local: true, ip: '127.0.0.1' }
