@@ -90,8 +90,8 @@ function loadApp() {
     clearTimeout: () => {},
     setInterval: () => 0,
     clearInterval: () => {},
-    requestAnimationFrame: (cb) => {
-      if (typeof cb === 'function') cb();
+    requestAnimationFrame: (callback) => {
+      if (typeof callback === 'function') callback();
     },
     document: {
       querySelector: () => mockElement,
