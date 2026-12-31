@@ -31,6 +31,37 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 function makeJar() { return {}; }
 
 /**
+ * Formats a cookie jar object into an HTTP Cookie header string.
+ * @param {Object} jar - Cookie jar dictionary.
+ * @returns {string} Formatted Cookie header value or empty string.
+ */
+function formatJarCookies(jar) {
+  if (!jar || typeof jar !== 'object') return '';
+  const entries = Object.entries(jar);
+  return entries.length ? entries.map(([k, v]) => `${k}=${v}`).join('; ') : '';
+}
+
+/**
+ * Updates a cookie jar with response Set-Cookie headers.
+ * @param {Object} jar - Cookie jar dictionary to update.
+ * @param {string[]} setCookieHeaders - Array of Set-Cookie header strings.
+ */
+function updateJarCookies(jar, setCookieHeaders) {
+  if (!jar || typeof jar !== 'object') return;
+  for (const cookieHeader of setCookieHeaders) {
+    if (typeof cookieHeader !== 'string') continue;
+    const [kv, ...attrs] = cookieHeader.split(';');
+    const eqIndex = kv.indexOf('=');
+    if (eqIndex < 0) continue;
+    const name = kv.slice(0, eqIndex).trim();
+    const val = kv.slice(eqIndex + 1).trim();
+    if (!name) continue;
+    const isExpired = attrs.some(a => /^\s*max-age=0/i.test(a));
+    if (isExpired || !val) delete jar[name]; else jar[name] = val;
+  }
+}
+
+/**
  * Performs an HTTP request against the test server instance.
  * @param {number} port - The local port number the server is listening on.
  * @param {Object} [o={}] - Request configuration options (method, path, body, headers, jar, app, host, noBoard).
@@ -45,7 +76,8 @@ function request(port, o = {}) {
       if (!headers['Content-Type']) headers['Content-Type'] = 'application/json';
       headers['Content-Length'] = Buffer.byteLength(payload);
     }
-    if (o.jar && typeof o.jar === 'object' && Object.keys(o.jar).length) headers.Cookie = Object.entries(o.jar).map(([k, v]) => `${k}=${v}`).join('; ');
+    const cookieHeader = formatJarCookies(o.jar);
+    if (cookieHeader) headers.Cookie = cookieHeader;
     const r = http.request({ host: '127.0.0.1', port, method: o.method || 'GET', path: o.path || '/', headers }, res => {
       const chunks = [];
       res.on('data', c => chunks.push(c));
@@ -53,19 +85,7 @@ function request(port, o = {}) {
         const text = Buffer.concat(chunks).toString('utf8');
         let json = null; try { json = JSON.parse(text); } catch (_) { /* not json */ }
         const setc = [].concat(res.headers['set-cookie'] || []);
-        if (o.jar && typeof o.jar === 'object') {
-          for (const cookieHeader of setc) {
-            if (typeof cookieHeader !== 'string') continue;
-            const [kv, ...attrs] = cookieHeader.split(';');
-            const eqIndex = kv.indexOf('=');
-            if (eqIndex < 0) continue;
-            const name = kv.slice(0, eqIndex).trim();
-            const val = kv.slice(eqIndex + 1).trim();
-            if (!name) continue;
-            const isExpired = attrs.some(a => /^\s*max-age=0/i.test(a));
-            if (isExpired || !val) delete o.jar[name]; else o.jar[name] = val;
-          }
-        }
+        updateJarCookies(o.jar, setc);
         resolve({ status: res.statusCode, headers: res.headers, setCookie: setc, text, json });
       });
     });

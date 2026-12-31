@@ -221,6 +221,47 @@ test('GET /api/admin/audit unauthenticated returns 401 error', async () => {
   assert.deepEqual(res.json, { error: 'login' });
 });
 
+test('GET /api/state with demo session returns demo state', async () => {
+  const demoRes = await request(
+    { path: '/api/demo', method: 'POST', headers: { 'x-board': '7', 'content-type': 'application/json' } },
+    {}
+  );
+  const cookieHeader = demoRes.headers['set-cookie'][0].split(';')[0];
+  const res = await request({ path: '/api/state', headers: { 'x-board': '7', cookie: cookieHeader } });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.json.version, 'demo');
+  assert.equal(res.json.role, 'viewer');
+  assert.ok(res.json.state);
+});
+
+test('PUT /api/state with demo session returns 403 read-only error', async () => {
+  const demoRes = await request(
+    { path: '/api/demo', method: 'POST', headers: { 'x-board': '7', 'content-type': 'application/json' } },
+    {}
+  );
+  const cookieHeader = demoRes.headers['set-cookie'][0].split(';')[0];
+  const res = await request(
+    { path: '/api/state', method: 'PUT', headers: { 'x-board': '7', cookie: cookieHeader, 'content-type': 'application/json' } },
+    { baseVersion: 'demo', state: {} }
+  );
+  assert.equal(res.statusCode, 403);
+  assert.deepEqual(res.json, { error: 'read-only' });
+});
+
+test('POST /api/password with demo session returns 403 forbidden error', async () => {
+  const demoRes = await request(
+    { path: '/api/demo', method: 'POST', headers: { 'x-board': '7', 'content-type': 'application/json' } },
+    {}
+  );
+  const cookieHeader = demoRes.headers['set-cookie'][0].split(';')[0];
+  const res = await request(
+    { path: '/api/password', method: 'POST', headers: { 'x-board': '7', cookie: cookieHeader, 'content-type': 'application/json' } },
+    { oldPassword: 'pass', newPassword: 'new' }
+  );
+  assert.equal(res.statusCode, 403);
+  assert.deepEqual(res.json, { error: 'forbidden' });
+});
+
 test.after(() => {
   try {
     fs.rmSync(tmpDir, { recursive: true, force: true });

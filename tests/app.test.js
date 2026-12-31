@@ -4,6 +4,10 @@ const vm = require('vm');
 const { test, describe, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 
+/**
+ * Creates a mock DOM element for testing browser APIs.
+ * @returns {Object} A mock element object with standard DOM methods and properties.
+ */
 function createMockElement() {
   return {
     setAttribute: () => {},
@@ -36,6 +40,10 @@ function createMockElement() {
   };
 }
 
+/**
+ * Creates a mock Web Storage object for testing storage persistence.
+ * @returns {Object} A mock storage instance implementing key-value methods.
+ */
 function createMockStorage() {
   const store = new Map();
   return {
@@ -50,6 +58,10 @@ function createMockStorage() {
   };
 }
 
+/**
+ * Loads and evaluates the application source code in a sandboxed virtual machine context.
+ * @returns {Object} The exported application functions and state object from app.js.
+ */
 function loadApp() {
   const codePath = path.resolve(__dirname, '../app.js');
   const code = fs.readFileSync(codePath, 'utf8');
