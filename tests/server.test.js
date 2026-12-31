@@ -55,6 +55,18 @@ function request(opts = {}, payload) {
   });
 }
 
+/**
+ * Helper function to obtain a session cookie for demo authentication.
+ * @returns {Promise<string>}
+ */
+async function getDemoCookie() {
+  const res = await request(
+    { path: '/api/demo', method: 'POST', headers: { 'x-board': '7', 'content-type': 'application/json' } },
+    {}
+  );
+  return res.headers['set-cookie'][0].split(';')[0];
+}
+
 test('GET /api/ping returns 200 ok', async () => {
   const res = await request({ path: '/api/ping' });
   assert.equal(res.statusCode, 200);
@@ -222,11 +234,7 @@ test('GET /api/admin/audit unauthenticated returns 401 error', async () => {
 });
 
 test('GET /api/state with demo session returns demo state', async () => {
-  const demoRes = await request(
-    { path: '/api/demo', method: 'POST', headers: { 'x-board': '7', 'content-type': 'application/json' } },
-    {}
-  );
-  const cookieHeader = demoRes.headers['set-cookie'][0].split(';')[0];
+  const cookieHeader = await getDemoCookie();
   const res = await request({ path: '/api/state', headers: { 'x-board': '7', cookie: cookieHeader } });
   assert.equal(res.statusCode, 200);
   assert.equal(res.json.version, 'demo');
@@ -235,11 +243,7 @@ test('GET /api/state with demo session returns demo state', async () => {
 });
 
 test('PUT /api/state with demo session returns 403 read-only error', async () => {
-  const demoRes = await request(
-    { path: '/api/demo', method: 'POST', headers: { 'x-board': '7', 'content-type': 'application/json' } },
-    {}
-  );
-  const cookieHeader = demoRes.headers['set-cookie'][0].split(';')[0];
+  const cookieHeader = await getDemoCookie();
   const res = await request(
     { path: '/api/state', method: 'PUT', headers: { 'x-board': '7', cookie: cookieHeader, 'content-type': 'application/json' } },
     { baseVersion: 'demo', state: {} }
@@ -249,11 +253,7 @@ test('PUT /api/state with demo session returns 403 read-only error', async () =>
 });
 
 test('POST /api/password with demo session returns 403 forbidden error', async () => {
-  const demoRes = await request(
-    { path: '/api/demo', method: 'POST', headers: { 'x-board': '7', 'content-type': 'application/json' } },
-    {}
-  );
-  const cookieHeader = demoRes.headers['set-cookie'][0].split(';')[0];
+  const cookieHeader = await getDemoCookie();
   const res = await request(
     { path: '/api/password', method: 'POST', headers: { 'x-board': '7', cookie: cookieHeader, 'content-type': 'application/json' } },
     { oldPassword: 'pass', newPassword: 'new' }
