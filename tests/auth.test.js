@@ -66,4 +66,38 @@ describe('Auth Module', () => {
     assert.strictEqual(signupResult.ok, true);
     assert.strictEqual(auth.pendingCount(), 1);
   });
+
+  it('should reject signup with invalid email format', async () => {
+    const code = getSetupCode();
+    await auth.setupOwner(
+      { name: 'Test Owner', email: 'owner@example.com', password: 'securepassword123', code },
+      { local: true, ip: '127.0.0.1' }
+    );
+
+    const signupResult = await auth.signup(
+      { name: 'Test Viewer', email: 'not-an-email', password: 'anothersecurepassword123' },
+      { ip: '127.0.0.2' }
+    );
+
+    assert.strictEqual(signupResult.ok, undefined);
+    assert.strictEqual(signupResult.code, 400);
+    assert.strictEqual(signupResult.error, 'Please enter a valid email address.');
+  });
+
+  it('should fail login with wrong password', async () => {
+    const code = getSetupCode();
+    await auth.setupOwner(
+      { name: 'Test Owner', email: 'owner@example.com', password: 'securepassword123', code },
+      { local: true, ip: '127.0.0.1' }
+    );
+
+    const loginResult = await auth.login(
+      { email: 'owner@example.com', password: 'wrongpassword' },
+      { ip: '127.0.0.1' }
+    );
+
+    assert.strictEqual(loginResult.ok, undefined);
+    assert.strictEqual(loginResult.code, 401);
+    assert.strictEqual(loginResult.error, 'Wrong email or password.');
+  });
 });
