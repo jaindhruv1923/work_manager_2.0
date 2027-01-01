@@ -37,8 +37,7 @@ function makeJar() { return {}; }
  */
 function formatJarCookies(jar) {
   if (!jar || typeof jar !== 'object') return '';
-  const entries = Object.entries(jar);
-  return entries.length ? entries.map(([k, v]) => `${k}=${v}`).join('; ') : '';
+  return Object.entries(jar).map(([k, v]) => `${k}=${v}`).join('; ');
 }
 
 /**
