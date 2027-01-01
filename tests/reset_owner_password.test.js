@@ -225,7 +225,7 @@ test('auth owner password reset edge lengths and special characters', async () =
 test('auth password reset error response resolution', () => {
   function formatResetError(r) {
     if (!r || r.error) {
-      return (r && r.error ? r.error : 'Failed to reset password.') + ' Nothing was changed.';
+      return `${r?.error ?? 'Failed to reset password.'} Nothing was changed.`;
     }
     return null;
   }
@@ -238,7 +238,7 @@ test('auth password reset error response resolution', () => {
 
 test('CLI exception formatting for Error objects and primitive errors', () => {
   function formatException(err) {
-    return (err && err.message ? err.message : String(err)) + ' Nothing was changed.';
+    return `${err?.message ?? String(err)} Nothing was changed.`;
   }
 
   assert.strictEqual(

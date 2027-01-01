@@ -11,7 +11,11 @@ describe('Auth Module', () => {
   let auth;
   let logs;
 
-  const getSetupCode = () => fs.readFileSync(path.join(tempDir, 'setup-code.txt'), 'utf8').trim();
+  const getSetupCode = () => {
+    if (!tempDir) return '';
+    const setupPath = path.join(tempDir, 'setup-code.txt');
+    return fs.existsSync(setupPath) ? fs.readFileSync(setupPath, 'utf8').trim() : '';
+  };
 
   beforeEach(() => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'auth-test-'));
@@ -21,7 +25,9 @@ describe('Auth Module', () => {
 
   afterEach(() => {
     try {
-      fs.rmSync(tempDir, { recursive: true, force: true });
+      if (tempDir && fs.existsSync(tempDir)) {
+        fs.rmSync(tempDir, { recursive: true, force: true });
+      }
     } catch {}
   });
 
