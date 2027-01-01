@@ -204,15 +204,17 @@ module.exports = function createStore(dataDir, log) {
    * @returns {string}
    */
   function diffSummary(before, after) {
-    const b = new Map(before.tasks.map(t => [t.id, t]));
-    const a = new Map(after.tasks.map(t => [t.id, t]));
+    const bTasks = before && Array.isArray(before.tasks) ? before.tasks : [];
+    const aTasks = after && Array.isArray(after.tasks) ? after.tasks : [];
+    const b = new Map(bTasks.filter(t => t && t.id).map(t => [t.id, t]));
+    const a = new Map(aTasks.filter(t => t && t.id).map(t => [t.id, t]));
     const added = [], removed = [], changed = [];
     for (const [id, t] of a) {
       const o = b.get(id);
-      if (!o) added.push(t.title);
-      else if (JSON.stringify(o) !== JSON.stringify(t)) changed.push(t.title);
+      if (!o) added.push(t.title || '');
+      else if (JSON.stringify(o) !== JSON.stringify(t)) changed.push(t.title || '');
     }
-    for (const [id, t] of b) if (!a.has(id)) removed.push(t.title);
+    for (const [id, t] of b) if (!a.has(id)) removed.push(t.title || '');
     const list = (label, arr) => (arr.length ? `${label} ${arr.slice(0, 4).map(x => '“' + x.slice(0, 60) + '”').join(', ')}${arr.length > 4 ? ` and ${arr.length - 4} more` : ''}` : '');
     return [list('added', added), list('changed', changed), list('removed', removed)].filter(Boolean).join('; ');
   }
