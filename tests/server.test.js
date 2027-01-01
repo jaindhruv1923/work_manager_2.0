@@ -312,6 +312,31 @@ test('GET /api/me with malformed cookie header returns login status', async () =
   assert.equal(res.json.status, 'login');
 });
 
+test('GET /api/me with demo session returns status ok and viewer role', async () => {
+  const cookieHeader = await getDemoCookie();
+  const res = await request({ path: '/api/me', headers: { 'x-board': '7', cookie: cookieHeader } });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.json.status, 'ok');
+  assert.equal(res.json.user.role, 'viewer');
+  assert.equal(res.json.user.demo, true);
+});
+
+test('GET /api/admin/users with demo session returns 403 forbidden error', async () => {
+  const cookieHeader = await getDemoCookie();
+  const res = await request({ path: '/api/admin/users', headers: { 'x-board': '7', cookie: cookieHeader } });
+  assert.equal(res.statusCode, 403);
+  assert.deepEqual(res.json, { error: 'forbidden' });
+});
+
+test('POST /api/logout with active demo session clears cookie and returns 200 ok', async () => {
+  const cookieHeader = await getDemoCookie();
+  const res = await request({ path: '/api/logout', method: 'POST', headers: { 'x-board': '7', cookie: cookieHeader } });
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.json, { ok: true });
+  assert.ok(res.headers['set-cookie']);
+  assert.ok(res.headers['set-cookie'][0].includes('Max-Age=0'));
+});
+
 test.after(() => {
   try {
     fs.rmSync(tmpDir, { recursive: true, force: true });
