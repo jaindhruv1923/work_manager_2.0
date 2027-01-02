@@ -44,8 +44,8 @@ test('ask helper prompt resolution and stream queueing', async () => {
    * @param {string} line - The input line received from the stream.
    */
   function handleLine(line) {
-    const w = waiting.shift();
-    if (w) w(line);
+    const nextWaiter = waiting.shift();
+    if (nextWaiter) nextWaiter(line);
     else queued.push(line);
   }
 
@@ -270,4 +270,49 @@ test('ask helper returns queued line before checking ended state', async () => {
 
   assert.strictEqual(await ask('Prompt: '), 'queuedLine');
   assert.strictEqual(await ask('Prompt: '), null);
+});
+
+test('terminal output muting wrapper logic when tty is active', () => {
+  let muted = false;
+  const outputs = [];
+  const fakeRl = {
+    _writeToOutput(s) {
+      outputs.push(s);
+    }
+  };
+
+  const originalWrite = fakeRl._writeToOutput.bind(fakeRl);
+  fakeRl._writeToOutput = s => { if (!muted) originalWrite(s); };
+
+  fakeRl._writeToOutput('visible text');
+  muted = true;
+  fakeRl._writeToOutput('hidden text');
+  muted = false;
+  fakeRl._writeToOutput('visible text 2');
+
+  assert.deepStrictEqual(outputs, ['visible text', 'visible text 2']);
+});
+
+test('auth password reset error handling for falsey responses and empty error strings', () => {
+  function formatResetError(r) {
+    if (!r || r.error) {
+      return `${r && r.error ? r.error : 'Failed to reset password.'} Nothing was changed.`;
+    }
+    return null;
+  }
+
+  assert.strictEqual(formatResetError(false), 'Failed to reset password. Nothing was changed.');
+  assert.strictEqual(formatResetError({ error: '' }), 'Failed to reset password. Nothing was changed.');
+  assert.strictEqual(formatResetError({ error: 'Session expired' }), 'Session expired Nothing was changed.');
+});
+
+test('CLI success message formatting for valid auth response', () => {
+  function formatSuccessMessage(r) {
+    return `Done. You can now sign in as ${r.email} with the new password.`;
+  }
+
+  assert.strictEqual(
+    formatSuccessMessage({ email: 'admin@workmanager.local' }),
+    'Done. You can now sign in as admin@workmanager.local with the new password.'
+  );
 });

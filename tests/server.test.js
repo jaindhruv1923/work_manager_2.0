@@ -25,7 +25,7 @@ require('../server.js');
  */
 function request(opts = {}, payload) {
   return new Promise((resolve, reject) => {
-    const safeOpts = (opts && typeof opts === 'object') ? opts : {};
+    const safeOpts = opts && typeof opts === 'object' ? opts : {};
     const reqOpts = {
       hostname: TEST_HOST,
       port: TEST_PORT,
@@ -42,7 +42,9 @@ function request(opts = {}, payload) {
       res.on('data', (chunk) => { data += chunk; });
       res.on('end', () => {
         let json = null;
-        try { json = JSON.parse(data); } catch (_) {}
+        try {
+          json = JSON.parse(data);
+        } catch (_) {}
         resolve({ statusCode: res.statusCode, headers: res.headers, raw: data, json });
       });
     });
@@ -335,6 +337,30 @@ test('POST /api/logout with active demo session clears cookie and returns 200 ok
   assert.deepEqual(res.json, { ok: true });
   assert.ok(res.headers['set-cookie']);
   assert.ok(res.headers['set-cookie'][0].includes('Max-Age=0'));
+});
+
+test('POST /api/ping returns 404 error', async () => {
+  const res = await request({ path: '/api/ping', method: 'POST', headers: { 'x-board': '7' } });
+  assert.equal(res.statusCode, 404);
+  assert.deepEqual(res.json, { error: 'not found' });
+});
+
+test('PUT /api/state unauthenticated returns 401 error', async () => {
+  const res = await request(
+    { path: '/api/state', method: 'PUT', headers: { 'x-board': '7', 'content-type': 'application/json' } },
+    { baseVersion: '1', state: {} }
+  );
+  assert.equal(res.statusCode, 401);
+  assert.deepEqual(res.json, { error: 'login' });
+});
+
+test('GET /api/me with multiple cookies in header correctly extracts session cookie', async () => {
+  const cookieHeader = await getDemoCookie();
+  const multiCookie = `foo=bar; ${cookieHeader}; baz=qux`;
+  const res = await request({ path: '/api/me', headers: { 'x-board': '7', cookie: multiCookie } });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.json.status, 'ok');
+  assert.equal(res.json.user.demo, true);
 });
 
 test.after(() => {

@@ -22,11 +22,8 @@ function createTempDir() {
  * @param {string} dir - The absolute path of the directory to remove.
  */
 function cleanupTempDir(dir) {
-  if (!dir || typeof dir !== 'string') return;
-  try {
+  if (typeof dir === 'string' && dir) {
     fs.rmSync(dir, { recursive: true, force: true });
-  } catch {
-    // ignore cleanup error
   }
 }
 
@@ -110,10 +107,10 @@ test('viewFor filters tasks and people by role', () => {
   assert.equal(ownerView.tasks.length, 2);
   assert.deepEqual(ownerView.people, ['Alice', 'Bob', 'Charlie']);
 
-  const memberView = store.viewFor(state, 'editor');
-  assert.equal(memberView.tasks.length, 1);
-  assert.equal(memberView.tasks[0].id, 't-1');
-  assert.deepEqual(memberView.people, ['Alice']);
+  const editorView = store.viewFor(state, 'editor');
+  assert.equal(editorView.tasks.length, 1);
+  assert.equal(editorView.tasks[0].id, 't-1');
+  assert.deepEqual(editorView.people, ['Alice']);
 });
 
 test('mergeEditor preserves private tasks and stored system settings', () => {
