@@ -337,6 +337,30 @@ test('POST /api/logout with active demo session clears cookie and returns 200 ok
   assert.ok(res.headers['set-cookie'][0].includes('Max-Age=0'));
 });
 
+test('POST /api/ping returns 404 error', async () => {
+  const res = await request({ path: '/api/ping', method: 'POST', headers: { 'x-board': '7' } });
+  assert.equal(res.statusCode, 404);
+  assert.deepEqual(res.json, { error: 'not found' });
+});
+
+test('PUT /api/state unauthenticated returns 401 error', async () => {
+  const res = await request(
+    { path: '/api/state', method: 'PUT', headers: { 'x-board': '7', 'content-type': 'application/json' } },
+    { baseVersion: '1', state: {} }
+  );
+  assert.equal(res.statusCode, 401);
+  assert.deepEqual(res.json, { error: 'login' });
+});
+
+test('GET /api/me with multiple cookies in header correctly extracts session cookie', async () => {
+  const cookieHeader = await getDemoCookie();
+  const multiCookie = `foo=bar; ${cookieHeader}; baz=qux`;
+  const res = await request({ path: '/api/me', headers: { 'x-board': '7', cookie: multiCookie } });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.json.status, 'ok');
+  assert.equal(res.json.user.demo, true);
+});
+
 test.after(() => {
   try {
     fs.rmSync(tmpDir, { recursive: true, force: true });
