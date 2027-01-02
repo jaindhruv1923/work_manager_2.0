@@ -25,7 +25,7 @@ require('../server.js');
  */
 function request(opts = {}, payload) {
   return new Promise((resolve, reject) => {
-    const safeOpts = (opts && typeof opts === 'object') ? opts : {};
+    const safeOpts = opts && typeof opts === 'object' ? opts : {};
     const reqOpts = {
       hostname: TEST_HOST,
       port: TEST_PORT,
@@ -42,7 +42,9 @@ function request(opts = {}, payload) {
       res.on('data', (chunk) => { data += chunk; });
       res.on('end', () => {
         let json = null;
-        try { json = JSON.parse(data); } catch (_) {}
+        try {
+          json = JSON.parse(data);
+        } catch (_) {}
         resolve({ statusCode: res.statusCode, headers: res.headers, raw: data, json });
       });
     });
