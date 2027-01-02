@@ -44,8 +44,8 @@ test('ask helper prompt resolution and stream queueing', async () => {
    * @param {string} line - The input line received from the stream.
    */
   function handleLine(line) {
-    const w = waiting.shift();
-    if (w) w(line);
+    const nextWaiter = waiting.shift();
+    if (nextWaiter) nextWaiter(line);
     else queued.push(line);
   }
 
